@@ -218,7 +218,7 @@ export default function GlobalNavbar({ variant = 'landing', activeSection, setAc
             <img src={theme?.logo || Icon} alt="Study Tracer Logo" className="w-8 h-8 object-contain shrink-0" />
             <div className="flex flex-col transition-all duration-500 ease-in-out justify-center">
               <span className={`font-semibold text-xl leading-none tracking-tight whitespace-nowrap ${textLogo}`}>
-                {variant === 'landing' ? 'StudyTracer' : 'AlumniTracer'}
+                {theme?.logoText || 'Tracer Alumni'}
               </span>
             </div>
           </Link>

@@ -385,7 +385,7 @@ export default function LocationPicker({
 
   return createPortal(
     <div 
-      className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 animate-in fade-in duration-200"
+      className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 p-4 animate-in fade-in duration-200"
       onClick={onClose}
     >
       <div 

@@ -90,7 +90,7 @@ export default function Header({ toggleSidebar, user }) {
   return (
     <header
       className="
-          fixed top-0 right-0 z-80
+          fixed top-0 right-0 z-50
           h-20 bg-white/80 backdrop-blur-md border-b border-fourth
           flex items-center justify-between
           px-6 md:px-8

@@ -52,7 +52,7 @@ export const masterDataApi = {
   },
 
   // Perusahaan (for registration dropdown)
-  getPerusahaan() {
-    return api.get('/master/perusahaan');
+  getPerusahaan(params = {}) {
+    return api.get('/master/perusahaan', { params });
   },
 };

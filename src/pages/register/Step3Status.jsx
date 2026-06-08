@@ -205,7 +205,7 @@ export default function Step3Status({ onBack, formData, updateFormData, onSubmit
       setBidangUsahaMap(map);
     });
 
-    masterDataApi.getPerusahaan()
+    masterDataApi.getPerusahaan({ per_page: 2000 })
       .then((res) => {
         const rawData = res.data?.data?.data || res.data?.data || [];
         const names = Array.isArray(rawData)

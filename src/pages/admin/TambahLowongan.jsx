@@ -1,17 +1,21 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { createPortal } from 'react-dom';
-import { X, Send, Image as ImageIcon, Loader2, Search, Plus, ChevronDown, Check, MapPin, Trash2 } from 'lucide-react'; // Tambah Trash2
+import { useNavigate, useParams } from 'react-router-dom';
+import { ArrowLeft, Send, Image as ImageIcon, Loader2, Search, Plus, ChevronDown, Check, MapPin, Trash2, X } from 'lucide-react';
+import api from '../../api/axios';
 import { adminApi } from '../../api/admin';
 import { masterDataApi } from '../../api/masterData';
 import { useAuth } from '../../context/AuthContext';
 import { STORAGE_BASE_URL } from '../../api/axios';
 import SmoothDropdown from '../../components/admin/SmoothDropdown';
 import LocationPicker from '../../components/common/LocationPicker';
+import RichTextEditor from '../../components/admin/RichTextEditor';
 import { toastWarning, alertSuccess, alertError } from '../../utilitis/alert';
 
-export default function TambahLowongan({ isOpen, onClose, onSuccess, editJob = null }) {
+export default function TambahLowongan() {
   const { isAdmin } = useAuth();
-  const isEditMode = !!editJob;
+  const navigate = useNavigate();
+  const { id } = useParams();
+  const isEditMode = !!id;
 
   const formatTime = (timeString) => {
     if (!timeString) return "";
@@ -25,7 +29,7 @@ export default function TambahLowongan({ isOpen, onClose, onSuccess, editJob = n
     alamat_perusahaan: '',
     tanggal_berakhir: '',
     deskripsi: '',
-    nomor_kontak: [''], // Tambahan state nomor_kontak
+    nomor_kontak: [''],
     tipe_pekerjaan: '',
     lokasi: '',
     foto: null,
@@ -40,6 +44,7 @@ export default function TambahLowongan({ isOpen, onClose, onSuccess, editJob = n
   const [previewUrl, setPreviewUrl] = useState(null);
   const [minDate, setMinDate] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState(null);
 
@@ -63,20 +68,7 @@ export default function TambahLowongan({ isOpen, onClose, onSuccess, editJob = n
   
   // STATE MAP
   const [showLocationPicker, setShowLocationPicker] = useState(false);
-
   const skillDropdownRef = useRef(null);
-
-  // Efek untuk mengunci scroll body saat modal terbuka
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [isOpen]);
 
   // Set Minimum Date + Click outside handler
   useEffect(() => {
@@ -96,17 +88,15 @@ export default function TambahLowongan({ isOpen, onClose, onSuccess, editJob = n
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Fetch Provinsi & Skills saat modal dibuka
+  // Fetch Provinsi & Skills saat halaman dibuka
   useEffect(() => {
-    if (!isOpen) return;
-
     const fetchMasterData = async () => {
       setLoadingProvinsi(true);
       try {
         const [provRes, skillsRes, perusahaanRes] = await Promise.all([
           masterDataApi.getProvinsi(),
           masterDataApi.getSkills(),
-          masterDataApi.getPerusahaan().catch(() => ({ data: { data: [] } })),
+          masterDataApi.getPerusahaan({ per_page: 2000 }).catch(() => ({ data: { data: [] } })),
         ]);
         const provData = provRes.data?.data || provRes.data || [];
         setProvinsiList(Array.isArray(provData) ? provData : []);
@@ -123,7 +113,7 @@ export default function TambahLowongan({ isOpen, onClose, onSuccess, editJob = n
       }
     };
     fetchMasterData();
-  }, [isOpen]);
+  }, []);
 
   // Fetch Kota berdasarkan Provinsi
   useEffect(() => {
@@ -147,54 +137,52 @@ export default function TambahLowongan({ isOpen, onClose, onSuccess, editJob = n
     fetchKota();
   }, [formData.id_provinsi]);
 
-  // Sinkronisasi Form Saat Buka Modal
+  // Load data lowongan untuk edit mode
   useEffect(() => {
-    if (editJob && isOpen) {
-      const cityId = editJob.id_kota ? String(editJob.id_kota) : editJob.perusahaan?.kota?.id ? String(editJob.perusahaan.kota.id) : '';
-      const provinceId = editJob.id_provinsi ? String(editJob.id_provinsi) : editJob.perusahaan?.kota?.provinsi?.id ? String(editJob.perusahaan.kota.provinsi.id) : '';
+    const fetchJob = async () => {
+      setLoading(true);
+      try {
+        const res = await api.get(`/lowongan/${id}`);
+        const job = res.data?.data || res.data;
+        if (job) {
+          const cityId = job.id_kota ? String(job.id_kota) : job.perusahaan?.kota?.id ? String(job.perusahaan.kota.id) : '';
+          const provinceId = job.id_provinsi ? String(job.id_provinsi) : job.perusahaan?.kota?.provinsi?.id ? String(job.perusahaan.kota.provinsi.id) : '';
 
-      setFormData({
-        judul: editJob.judul || '',
-        perusahaan: editJob.perusahaan?.nama || editJob.nama_perusahaan || '',
-        id_perusahaan: editJob.id_perusahaan ? String(editJob.id_perusahaan) : (editJob.perusahaan?.id ? String(editJob.perusahaan.id) : ''),
-        alamat_perusahaan: editJob.alamat_perusahaan || editJob.perusahaan?.jalan || '',
-        tanggal_berakhir: editJob.lowongan_selesai || '',
-        deskripsi: editJob.deskripsi || '',
-        nomor_kontak: editJob.nomor_kontak ? editJob.nomor_kontak.split(',').map(s => s.trim()) : [''], // Parsing kontak untuk edit
-        tipe_pekerjaan: editJob.tipe_pekerjaan || '',
-        lokasi: editJob.lokasi || '',
-        foto: null,
-        id_provinsi: provinceId,
-        id_kota: cityId,
-        latitude_perusahaan: editJob.latitude_perusahaan ?? editJob.perusahaan?.latitude ?? null,
-        longitude_perusahaan: editJob.longitude_perusahaan ?? editJob.perusahaan?.longitude ?? null,
-        jam_mulai: formatTime(editJob.jam_mulai),
-        jam_berakhir: formatTime(editJob.jam_berakhir),
-      });
-      
-      const fotoPath = editJob.foto_lowongan || editJob.foto;
-      setPreviewUrl(fotoPath ? `${STORAGE_BASE_URL}/${fotoPath}` : null);
-      
-      if (editJob.skills && Array.isArray(editJob.skills)) {
-        setSelectedSkills(editJob.skills.map(s => ({ id: s.id, nama: s.nama })));
+          setFormData({
+            judul: job.judul || '',
+            perusahaan: job.perusahaan?.nama || job.nama_perusahaan || '',
+            id_perusahaan: job.id_perusahaan ? String(job.id_perusahaan) : (job.perusahaan?.id ? String(job.perusahaan.id) : ''),
+            alamat_perusahaan: job.alamat_perusahaan || job.perusahaan?.jalan || '',
+            tanggal_berakhir: job.lowongan_selesai || '',
+            deskripsi: job.deskripsi || '',
+            nomor_kontak: job.nomor_kontak ? job.nomor_kontak.split(',').map(s => s.trim()) : [''],
+            tipe_pekerjaan: job.tipe_pekerjaan || '',
+            lokasi: job.lokasi || '',
+            foto: null,
+            id_provinsi: provinceId,
+            id_kota: cityId,
+            latitude_perusahaan: job.latitude_perusahaan ?? job.perusahaan?.latitude ?? null,
+            longitude_perusahaan: job.longitude_perusahaan ?? job.perusahaan?.longitude ?? null,
+            jam_mulai: formatTime(job.jam_mulai),
+            jam_berakhir: formatTime(job.jam_berakhir),
+          });
+          
+          const fotoPath = job.foto_lowongan || job.foto;
+          setPreviewUrl(fotoPath ? `${STORAGE_BASE_URL}/${fotoPath}` : null);
+          
+          if (job.skills && Array.isArray(job.skills)) {
+            setSelectedSkills(job.skills.map(s => ({ id: s.id, nama: s.nama })));
+          }
+        }
+      } catch (err) {
+        console.error('Gagal mengambil detail lowongan:', err);
+        alertError('Gagal mengambil detail lowongan');
+      } finally {
+        setLoading(false);
       }
-      setErrors({});
-      setSubmitError(null);
-    } else if (!editJob && isOpen) {
-      setFormData({
-        judul: '', perusahaan: '', tanggal_berakhir: '', deskripsi: '', nomor_kontak: [''],
-        id_perusahaan: '', alamat_perusahaan: '', tipe_pekerjaan: '', lokasi: '', foto: null, id_provinsi: '', id_kota: '',
-        latitude_perusahaan: null, longitude_perusahaan: null,
-        jam_mulai: '', jam_berakhir: '',
-      });
-      setSelectedSkills([]);
-      setPreviewUrl(null);
-      setErrors({});
-      setSubmitError(null);
-      setSkillSearch('');
-      setCompanySearchTerm('');
-    }
-  }, [editJob, isOpen]);
+    };
+    if (isEditMode) fetchJob();
+  }, [id, isEditMode]);
 
   const isExistingCompany = Boolean(formData.id_perusahaan);
 
@@ -259,7 +247,6 @@ export default function TambahLowongan({ isOpen, onClose, onSuccess, editJob = n
       setErrors(prev => ({ ...prev, [`nomor_kontak_${index}`]: undefined }));
     }
   };
-
 
   // --- SKILL HELPERS ---
   const filteredSkills = skillsList.filter(s =>
@@ -336,7 +323,7 @@ export default function TambahLowongan({ isOpen, onClose, onSuccess, editJob = n
       if (!formData.id_kota) newErrors.id_kota = 'Kota wajib dipilih';
       if (!formData.alamat_perusahaan?.trim()) newErrors.alamat_perusahaan = 'Alamat perusahaan wajib diisi';
     }
-    if (!formData.deskripsi.trim()) newErrors.deskripsi = 'Deskripsi wajib diisi';
+    if (!formData.deskripsi.trim() || formData.deskripsi === '<p></p>') newErrors.deskripsi = 'Deskripsi wajib diisi';
 
     // VALIDASI ARRAY NOMOR KONTAK
     const validContacts = [];
@@ -376,7 +363,7 @@ export default function TambahLowongan({ isOpen, onClose, onSuccess, editJob = n
 
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
-      document.querySelector('.custom-modal-scroll')?.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
 
@@ -401,7 +388,7 @@ export default function TambahLowongan({ isOpen, onClose, onSuccess, editJob = n
         }
       }
       fd.append('deskripsi', formData.deskripsi);
-      fd.append('nomor_kontak', validContacts.join(', ')); // Mengirimkan kontak 
+      fd.append('nomor_kontak', validContacts.join(', '));
       fd.append('tipe_pekerjaan', formData.tipe_pekerjaan);
       fd.append('lowongan_selesai', formData.tanggal_berakhir);
       fd.append('jam_mulai', formData.jam_mulai);
@@ -416,17 +403,16 @@ export default function TambahLowongan({ isOpen, onClose, onSuccess, editJob = n
       });
 
       if (isEditMode) {
-        await adminApi.updateLowongan(editJob.id, fd);
+        await adminApi.updateLowongan(id, fd);
         alertSuccess('Lowongan kerja berhasil diperbarui!');
       } else {
         if (isAdmin) fd.append('status', 'published');
         const res = await adminApi.createLowongan(fd);
         if (isAdmin && res.data?.data?.id) await adminApi.approveLowongan(res.data.data.id);
-        alertSuccess('Lowongan kerja berhasil dikirim!');
+        alertSuccess('Lowongan kerja berhasil ditambahkan!');
       }
 
-      onSuccess();
-      onClose();
+      navigate('/wb-admin/jobs');
     } catch (err) {
       console.error('Submit lowongan failed:', err);
       if (err.response?.status === 422) {
@@ -446,415 +432,445 @@ export default function TambahLowongan({ isOpen, onClose, onSuccess, editJob = n
         if (validationErrors.nomor_kontak) mapped.nomor_kontak_0 = validationErrors.nomor_kontak[0];
         
         setErrors(mapped);
-        document.querySelector('.custom-modal-scroll')?.scrollTo({ top: 0, behavior: 'smooth' });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       } else {
-        setSubmitError(err.response?.data?.message || 'Gagal mengirim lowongan. Silakan coba lagi.');
+        setSubmitError(err.response?.data?.message || 'Gagal menyimpan lowongan. Silakan coba lagi.');
       }
     } finally {
       setSubmitting(false);
     }
   };
 
-  if (!isOpen) return null;
-
   const inputClass = (err) => `w-full h-[48px] px-4 bg-slate-50 border ${err ? 'border-red-400' : 'border-slate-200'} rounded-xl text-sm font-normal outline-none focus:ring-2 focus:ring-primary/20 transition-all`;
-  
   const dropdownWrapperClass = "relative focus-within:z-[100] [&>div]:!space-y-0 [&_label]:!block [&_label]:!mb-2.5 [&_label]:!text-[11px] [&_label]:!font-black [&_label]:!text-primary [&_label]:!uppercase [&_label]:!tracking-widest [&_button]:!mt-0 [&_button]:!h-[48px] [&_button]:!px-4 [&_button]:!py-0 [&_button]:!bg-slate-50 [&_button]:!border [&_button]:!border-slate-200 [&_button]:!rounded-xl [&_button_span]:!font-normal [&_button_span]:!text-slate-700";
 
-  return createPortal(
-    <>
-      <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur p-4 animate-in fade-in duration-200">
-        <div 
-          className="bg-white rounded-3xl w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col shadow-[0_0_40px_-15px_rgba(0,0,0,0.2)] relative" 
-          onClick={e => e.stopPropagation()}
-        >
-          
-          {/* HEADER MODAL */}
-          <div className="flex justify-between items-center p-6 border-b border-gray-100 bg-white">
-            <h2 className="text-xl font-black text-primary tracking-tight">
-              {isEditMode ? 'Edit Lowongan Kerja' : 'Pasang Lowongan Kerja'}
-            </h2>
-            <button onClick={onClose} className="p-2 hover:bg-red-50 text-gray-400 hover:text-red-500 rounded-full transition-colors cursor-pointer">
-              <X size={20} strokeWidth={2.5} />
-            </button>
+  return (
+    <div className="min-h-screen bg-[#F8FAFC]">
+      <div className="space-y-6">
+        
+        {/* Tombol Kembali */}
+        <div>
+          <button
+            onClick={() => navigate('/wb-admin/jobs')}
+            className="flex items-center gap-2 text-gray-500 hover:text-primary transition-colors text-sm font-semibold cursor-pointer group w-fit"
+          >
+            <ArrowLeft size={18} className="group-hover:-translate-x-1 transition-transform" />
+            Kembali ke Daftar Lowongan
+          </button>
+        </div>
+
+        {loading ? (
+          <div className="bg-white rounded-3xl p-12 border border-slate-100 flex items-center justify-center min-h-[400px] shadow-sm">
+            <Loader2 size={32} className="animate-spin text-primary" />
           </div>
-
-          {/* KONTEN UTAMA */}
-          <div className="p-6 md:p-8 overflow-y-auto space-y-8 flex-1 custom-modal-scroll">
-
-            {submitError && (
-              <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-sm text-red-700 font-medium">
-                {submitError}
-              </div>
-            )}
-
-            {/* Upload Foto */}
-            <div className="space-y-2">
-              <label className="text-[11px] font-black text-primary uppercase tracking-widest block">
-                Gambar / Banner <span className="text-red-500">*</span>
-              </label>
-              <div className={`flex flex-col sm:flex-row items-center gap-6 p-6 border-2 border-dashed ${errors.foto ? 'border-red-400 bg-red-50/50' : 'border-gray-200 bg-gray-50/50'} rounded-2xl`}>
-                <div className="w-24 h-24 bg-white rounded-xl flex items-center justify-center border border-gray-200 overflow-hidden shadow-sm shrink-0 relative group">
-                  {previewUrl ? (
-                    <>
-                      <img src={previewUrl} className="w-full h-full object-cover" alt="Preview" />
-                      <button onClick={() => { setFormData(prev => ({ ...prev, foto: null })); setPreviewUrl(null); }} className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center cursor-pointer">
-                        <X size={20} className="text-white" />
-                      </button>
-                    </>
-                  ) : <ImageIcon size={32} className="text-gray-300" />}
-                </div>
-                <div className="flex-1 space-y-3 text-center sm:text-left">
-                  <p className="text-xs text-gray-500 font-medium">Silakan unggah gambar persegi, ukuran maks 2MB.</p>
-                  <label className="px-6 py-2.5 bg-white border border-slate-200 text-slate-700 font-bold rounded-xl cursor-pointer hover:bg-slate-50 transition-all text-sm shadow-sm inline-block">
-                    Pilih File
-                    <input type="file" className="hidden" accept="image/*" onChange={handleFileChange} />
-                  </label>
-                </div>
-              </div>
-              {errors.foto && <p className="text-xs text-red-500 font-medium mt-1">{errors.foto}</p>}
+        ) : (
+          <div className="bg-white rounded-3xl overflow-hidden shadow-xl shadow-slate-200/50 border border-slate-100 flex flex-col relative">
+            
+            {/* HEADER HALAMAN */}
+            <div className="p-6 md:p-8 border-b border-gray-100 bg-white">
+              <h1 className="text-2xl font-black text-primary tracking-tight">
+                {isEditMode ? 'Edit Lowongan Kerja' : 'Tambah Lowongan Kerja'}
+              </h1>
+              <p className="text-gray-500 text-sm mt-1 font-medium">
+                {isEditMode ? 'Perbarui informasi detail lowongan pekerjaan.' : 'Buat lowongan pekerjaan baru untuk alumni.'}
+              </p>
             </div>
 
-            <div className="space-y-6">
-              
-              <div className="relative z-[50]">
-                <label className="text-[11px] font-black text-primary uppercase tracking-widest mb-2 block">
-                  Job Title <span className="text-red-500">*</span>
-                </label>
-                <input name="judul" value={formData.judul} onChange={handleInputChange} placeholder="Contoh: Senior Product Designer" className={inputClass(errors.judul)} />
-                {errors.judul && <p className="text-xs text-red-500 font-medium mt-1">{errors.judul}</p>}
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 relative z-[45]">
-                {/* DROPDOWN PERUSAHAAN CUSTOM */}
-                <div className="w-full relative z-[100]" ref={companyRef}>
-                  <label className="text-[11px] font-black text-primary uppercase tracking-widest mb-2 block">
-                    Nama Perusahaan <span className="text-red-500">*</span>
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => setCompanyDropdownOpen(!companyDropdownOpen)}
-                    className={`cursor-pointer w-full h-[48px] px-4 bg-slate-50 border ${errors.perusahaan ? 'border-red-400' : 'border-slate-200'} flex items-center justify-between rounded-xl text-sm transition-all outline-none focus:ring-2 focus:ring-primary/20`}
-                  >
-                    <span className={formData.perusahaan ? 'text-primary/80 font-normal truncate' : 'text-gray-400 font-normal truncate'}>
-                      {formData.perusahaan || 'Pilih atau ketik nama perusahaan'}
-                    </span>
-                    <ChevronDown size={18} className={`text-gray-400 shrink-0 transition-transform duration-300 ${companyDropdownOpen ? 'rotate-180' : ''}`} />
-                  </button>
-
-                  {companyDropdownOpen && (
-                    <div className="absolute z-[120] top-[105%] left-0 w-full bg-white border border-gray-100 rounded-xl shadow-xl overflow-hidden animate-in zoom-in-95 duration-200">
-                      <div className="p-2 border-b border-gray-50 bg-gray-50/50 flex items-center gap-2">
-                        <Search size={14} className="text-gray-400 ml-1 shrink-0" />
-                        <input
-                          autoFocus
-                          type="text"
-                          placeholder="Cari..."
-                          className="w-full bg-transparent text-sm outline-none p-1 font-normal"
-                          value={companySearchTerm}
-                          onChange={(e) => setCompanySearchTerm(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') {
-                              e.preventDefault();
-                              if (companySearchTerm.trim() && !filteredCompanies.some(c => (c.nama||c.nama_perusahaan)?.toLowerCase() === companySearchTerm.trim().toLowerCase())) {
-                                handleAddCustomCompany();
-                              }
-                            }
-                          }}
-                        />
-                      </div>
-                      <ul className="py-1 max-h-48 overflow-y-auto custom-scrollbar">
-                        {filteredCompanies.length > 0 && filteredCompanies.map(comp => (
-                          <li key={comp.id} onClick={() => handleCompanySelect(comp)} className="px-4 py-2.5 text-sm font-normal cursor-pointer text-slate-600 hover:bg-slate-50 hover:text-primary transition-colors flex justify-between items-center">
-                            <span className={`truncate ${formData.id_perusahaan === String(comp.id) ? "font-bold text-primary" : ""}`}>
-                              {comp.nama || comp.nama_perusahaan}
-                            </span>
-                            {formData.id_perusahaan === String(comp.id) && <Check size={16} className="text-primary shrink-0 ml-2" />}
-                          </li>
-                        ))}
-
-                        {companySearchTerm.trim() && !filteredCompanies.some(c => (c.nama||c.nama_perusahaan)?.toLowerCase() === companySearchTerm.trim().toLowerCase()) && (
-                          <li onClick={handleAddCustomCompany} className="px-4 py-3 text-sm text-primary font-bold cursor-pointer hover:bg-primary/5 flex items-center gap-2 border-t border-gray-50">
-                            <Plus size={14} className="shrink-0" />
-                            <span className="truncate">Tambahkan "{companySearchTerm.trim()}"</span>
-                          </li>
-                        )}
-
-                        {filteredCompanies.length === 0 && !companySearchTerm.trim() && (
-                          <li className="px-4 py-3 text-xs text-gray-400 italic text-center">Ketik untuk mencari...</li>
-                        )}
-                      </ul>
-                    </div>
-                  )}
-                  {errors.perusahaan && <p className="text-xs text-red-500 font-medium mt-1">{errors.perusahaan}</p>}
-                </div>
-
-                <div className="relative z-[90]">
-                  <label className="text-[11px] font-black text-primary uppercase tracking-widest mb-2 block">
-                    Tanggal Berakhir <span className="text-red-500">*</span>
-                  </label>
-                  <input type="date" name="tanggal_berakhir" value={formData.tanggal_berakhir} min={minDate} onChange={handleInputChange} className={inputClass(errors.tanggal_berakhir)} />
-                  {errors.tanggal_berakhir && <p className="text-xs text-red-500 font-medium mt-1">{errors.tanggal_berakhir}</p>}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 relative z-[40]">
-                <div className="relative">
-                  <label className="text-[11px] font-black text-primary uppercase tracking-widest mb-2 block">
-                    Jam Mulai <span className="text-red-500">*</span>
-                  </label>
-                  <input type="time" name="jam_mulai" value={formData.jam_mulai} onChange={handleInputChange} className={inputClass(errors.jam_mulai)} />
-                  {errors.jam_mulai && <p className="text-xs text-red-500 font-medium mt-1">{errors.jam_mulai}</p>}
-                </div>
-                <div className="relative">
-                  <label className="text-[11px] font-black text-primary uppercase tracking-widest mb-2 block">
-                    Jam Berakhir <span className="text-red-500">*</span>
-                  </label>
-                  <input type="time" name="jam_berakhir" value={formData.jam_berakhir} onChange={handleInputChange} className={inputClass(errors.jam_berakhir)} />
-                  {errors.jam_berakhir && <p className="text-xs text-red-500 font-medium mt-1">{errors.jam_berakhir}</p>}
-                </div>
-              </div>
-
-              <div className={`z-[35] ${dropdownWrapperClass}`}>
-                <SmoothDropdown
-                  label={<>Tipe Pekerjaan <span className="text-red-500">*</span></>}
-                  placeholder="Pilih Tipe Pekerjaan"
-                  options={["Full-time", "Part-time", "Freelance", "Internship", "Contract"]}
-                  value={formData.tipe_pekerjaan || ""}
-                  onSelect={(val) => {
-                    setFormData(prev => ({ ...prev, tipe_pekerjaan: val }));
-                    if (errors.tipe_pekerjaan) setErrors(prev => ({ ...prev, tipe_pekerjaan: undefined }));
-                  }}
-                />
-                {errors.tipe_pekerjaan && <p className="text-xs text-red-500 font-medium mt-1">{errors.tipe_pekerjaan}</p>}
-              </div>
-
-              {/* FORM TAMBAHAN JIKA PERUSAHAAN BARU */}
-              {!isExistingCompany && formData.perusahaan.trim() !== '' && (
-                <div className="p-6 border border-slate-200 rounded-2xl bg-slate-50/50 space-y-6 relative z-[30] animate-in slide-in-from-top-4 duration-300">
-                  <p className="text-[11px] font-black text-amber-600 bg-amber-50 px-3 py-1.5 rounded-lg inline-block">PERUSAHAAN BARU, MOHON LENGKAPI ALAMAT:</p>
-                  
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 relative z-[25]">
-                    <div className={`z-[50] ${dropdownWrapperClass}`}>
-                      <SmoothDropdown
-                        label={<>Provinsi <span className="text-red-500">*</span></>}
-                        isSearchable={true}
-                        placeholder={loadingProvinsi ? "Memuat..." : "Pilih Provinsi"}
-                        options={provinsiList.map(p => p.nama)}
-                        value={provinsiList.find(p => String(p.id) === String(formData.id_provinsi))?.nama || ""}
-                        onSelect={(namaProv) => {
-                          const prov = provinsiList.find(p => p.nama === namaProv);
-                          if (prov) {
-                            setFormData({ ...formData, id_provinsi: String(prov.id), id_kota: '' });
-                            if (errors.id_provinsi) setErrors(prev => ({ ...prev, id_provinsi: undefined }));
-                          }
-                        }}
-                      />
-                      {errors.id_provinsi && <p className="text-xs text-red-500 font-medium mt-1">{errors.id_provinsi}</p>}
-                    </div>
-
-                    <div className={`z-[40] ${dropdownWrapperClass}`}>
-                      <SmoothDropdown
-                        label={<>Kota <span className="text-red-500">*</span></>}
-                        isSearchable={true}
-                        placeholder={!formData.id_provinsi ? "Pilih provinsi dulu" : loadingKota ? "Memuat..." : "Pilih Kota"}
-                        options={kotaList.map(k => k.nama)}
-                        value={kotaList.find(k => String(k.id) === String(formData.id_kota))?.nama || ""}
-                        onSelect={(namaKota) => {
-                          const kota = kotaList.find(k => k.nama === namaKota);
-                          if (kota) {
-                            setFormData({ ...formData, id_kota: String(kota.id) });
-                            if (errors.id_kota) setErrors(prev => ({ ...prev, id_kota: undefined }));
-                          }
-                        }}
-                      />
-                      {errors.id_kota && <p className="text-xs text-red-500 font-medium mt-1">{errors.id_kota}</p>}
-                    </div>
-                  </div>
-
-                  <div className="relative md:col-span-2">
-                    <label className="text-[11px] font-black text-primary uppercase tracking-widest mb-2 block">
-                      Alamat Perusahaan Baru <span className="text-red-500">*</span>
-                    </label>
-                    {(!formData.alamat_perusahaan && !formData.latitude_perusahaan) ? (
-                      <button
-                        type="button"
-                        onClick={handleOpenMap}
-                        className="w-full flex items-center justify-center gap-2 py-4 bg-primary/5 border-2 border-dashed border-primary/40 text-primary rounded-xl hover:bg-primary/10 transition-all text-sm font-bold cursor-pointer"
-                      >
-                        <MapPin size={18} /> Buka Peta untuk Pilih Lokasi
-                      </button>
-                    ) : (
-                      <div className={`flex h-[48px] w-full items-center border ${errors.alamat_perusahaan ? 'border-red-400 bg-red-50/50' : 'border-slate-200 bg-slate-50'} rounded-xl overflow-hidden focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 transition-all`}>
-                        <input
-                          name="alamat_perusahaan"
-                          value={formData.alamat_perusahaan}
-                          onChange={handleInputChange}
-                          className="w-full h-full px-4 text-sm font-semibold outline-none bg-transparent"
-                          placeholder="Masukkan alamat lengkap perusahaan"
-                        />
-                        <button
-                          type="button"
-                          onClick={handleOpenMap}
-                          className="h-full px-5 bg-primary text-white text-sm font-bold flex items-center gap-2 hover:bg-primary/90 transition-colors cursor-pointer border-l border-transparent shrink-0"
-                        >
-                          <MapPin size={16} /> <span className="hidden sm:inline">Ubah Peta</span>
-                        </button>
-                      </div>
-                    )}
-                    
-                    {formData.latitude_perusahaan !== null && formData.longitude_perusahaan !== null && (
-                      <p className="text-xs text-emerald-600 mt-2 font-medium flex items-center gap-1">
-                        <Check size={12} strokeWidth={3} /> Koordinat peta tersimpan
-                      </p>
-                    )}
-                    {errors.alamat_perusahaan && <p className="text-xs text-red-500 font-medium mt-1">{errors.alamat_perusahaan}</p>}
-                  </div>
+            {/* KONTEN UTAMA */}
+            <div className="p-6 md:p-8 space-y-8 flex-1">
+              {submitError && (
+                <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-sm text-red-700 font-medium">
+                  {submitError}
                 </div>
               )}
 
-              {/* BAGIAN SKILLS */}
-              <div className="relative z-[20] focus-within:z-[100]" ref={skillDropdownRef}>
-                <label className="text-[11px] font-black text-primary uppercase tracking-widest mb-2 block">
-                  Skills <span className="normal-case opacity-70 font-medium">(Opsional)</span>
+              {/* Upload Foto */}
+              <div className="space-y-2">
+                <label className="text-[11px] font-black text-primary uppercase tracking-widest block">
+                  Gambar / Banner <span className="text-red-500">*</span>
                 </label>
+                <div className={`flex flex-col sm:flex-row items-center gap-6 p-6 border-2 border-dashed ${errors.foto ? 'border-red-400 bg-red-50/50' : 'border-gray-200 bg-gray-50/50'} rounded-2xl`}>
+                  <div className="w-24 h-24 bg-white rounded-xl flex items-center justify-center border border-gray-200 overflow-hidden shadow-sm shrink-0 relative group">
+                    {previewUrl ? (
+                      <>
+                        <img src={previewUrl} className="w-full h-full object-cover" alt="Preview" />
+                        <button onClick={() => { setFormData(prev => ({ ...prev, foto: null })); setPreviewUrl(null); }} className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center cursor-pointer">
+                          <X size={20} className="text-white" />
+                        </button>
+                      </>
+                    ) : <ImageIcon size={32} className="text-gray-300" />}
+                  </div>
+                  <div className="flex-1 space-y-3 text-center sm:text-left">
+                    <p className="text-xs text-gray-500 font-medium">Silakan unggah gambar persegi, ukuran maks 2MB.</p>
+                    <label className="px-6 py-2.5 bg-white border border-slate-200 text-slate-700 font-bold rounded-xl cursor-pointer hover:bg-slate-50 transition-all text-sm shadow-sm inline-block">
+                      Pilih File
+                      <input type="file" className="hidden" accept="image/*" onChange={handleFileChange} />
+                    </label>
+                  </div>
+                </div>
+                {errors.foto && <p className="text-xs text-red-500 font-medium mt-1">{errors.foto}</p>}
+              </div>
 
-                <div className="flex flex-wrap gap-2 mb-3">
-                  {selectedSkills.map(skill => (
-                    <span key={skill.id} className="flex items-center gap-1.5 px-3 py-1.5 bg-primary/5 text-primary text-xs font-bold rounded-lg border border-primary/10">
-                      {skill.nama}
-                      <button type="button" onClick={() => removeSkill(skill.id)} className="hover:text-red-500 cursor-pointer ml-1">
-                        <X size={14} />
-                      </button>
-                    </span>
-                  ))}
+              <div className="space-y-6">
+                <div className="relative z-[50]">
+                  <label className="text-[11px] font-black text-primary uppercase tracking-widest mb-2 block">
+                    Job Title <span className="text-red-500">*</span>
+                  </label>
+                  <input name="judul" value={formData.judul} onChange={handleInputChange} placeholder="Contoh: Senior Product Designer" className={inputClass(errors.judul)} />
+                  {errors.judul && <p className="text-xs text-red-500 font-medium mt-1">{errors.judul}</p>}
                 </div>
 
-                <div className="relative flex items-center gap-2">
-                  <div className="relative flex-1">
-                    <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
-                    <input
-                      type="text"
-                      value={skillSearch}
-                      onChange={(e) => { setSkillSearch(e.target.value); setShowSkillDropdown(true); }}
-                      onFocus={() => setShowSkillDropdown(true)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault();
-                          if (skillSearch && filteredSkills.length === 0) handleCreateSkill();
-                        }
-                      }}
-                      placeholder="Cari dan pilih skill..."
-                      className="w-full h-[48px] pl-11 pr-4 bg-slate-50 border border-slate-200 rounded-xl text-sm font-normal focus:ring-2 focus:ring-primary/20 outline-none transition-all"
-                      disabled={creatingSkill}
-                    />
-                    {showSkillDropdown && (
-                      <div className="absolute z-[120] top-[105%] left-0 w-full bg-white border border-gray-200 rounded-xl shadow-lg max-h-48 overflow-y-auto py-2">
-                        {filteredSkills.length > 0 ? filteredSkills.map(s => (
-                          <div key={s.id} onClick={() => addSkill(s)} className="px-4 py-2.5 text-sm font-medium cursor-pointer hover:bg-slate-50 hover:text-primary">
-                            {s.nama || s.name}
-                          </div>
-                        )) : skillSearch.trim() ? (
-                          <div 
-                            onClick={handleCreateSkill} 
-                            className="px-4 py-3 text-sm text-primary font-bold cursor-pointer hover:bg-primary/5 flex items-center gap-2"
-                          >
-                            {creatingSkill ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}
-                            Tambahkan "{skillSearch}" sebagai skill baru
-                          </div>
-                        ) : (
-                          <div className="px-4 py-3 text-xs text-gray-400 italic text-center">Ketik untuk mencari atau menambah skill</div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                  
-                  {skillSearch && filteredSkills.length === 0 && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 relative z-[45]">
+                  {/* DROPDOWN PERUSAHAAN CUSTOM */}
+                  <div className="w-full relative z-[100]" ref={companyRef}>
+                    <label className="text-[11px] font-black text-primary uppercase tracking-widest mb-2 block">
+                      Nama Perusahaan <span className="text-red-500">*</span>
+                    </label>
                     <button
                       type="button"
-                      onClick={handleCreateSkill}
-                      disabled={creatingSkill}
-                      className="flex items-center gap-1.5 px-6 h-[48px] bg-primary text-white rounded-xl text-sm font-bold shadow-md hover:bg-primary/80 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
+                      onClick={() => setCompanyDropdownOpen(!companyDropdownOpen)}
+                      className={`cursor-pointer w-full h-[48px] px-4 bg-slate-50 border ${errors.perusahaan ? 'border-red-400' : 'border-slate-200'} flex items-center justify-between rounded-xl text-sm transition-all outline-none focus:ring-2 focus:ring-primary/20`}
                     >
-                      {creatingSkill ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
-                      <span className="hidden sm:inline">Tambah</span>
+                      <span className={formData.perusahaan ? 'text-primary/80 font-normal truncate' : 'text-gray-400 font-normal truncate'}>
+                        {formData.perusahaan || 'Pilih atau ketik nama perusahaan'}
+                      </span>
+                      <ChevronDown size={18} className={`text-gray-400 shrink-0 transition-transform duration-300 ${companyDropdownOpen ? 'rotate-180' : ''}`} />
                     </button>
+
+                    {companyDropdownOpen && (
+                      <div className="absolute z-[120] top-[105%] left-0 w-full bg-white border border-gray-100 rounded-xl shadow-xl overflow-hidden animate-in zoom-in-95 duration-200">
+                        <div className="p-2 border-b border-gray-50 bg-gray-50/50 flex items-center gap-2">
+                          <Search size={14} className="text-gray-400 ml-1 shrink-0" />
+                          <input
+                            autoFocus
+                            type="text"
+                            placeholder="Cari..."
+                            className="w-full bg-transparent text-sm outline-none p-1 font-normal"
+                            value={companySearchTerm}
+                            onChange={(e) => setCompanySearchTerm(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault();
+                                if (companySearchTerm.trim() && !filteredCompanies.some(c => (c.nama||c.nama_perusahaan)?.toLowerCase() === companySearchTerm.trim().toLowerCase())) {
+                                  handleAddCustomCompany();
+                                }
+                              }
+                            }}
+                          />
+                        </div>
+                        <ul className="py-1 max-h-48 overflow-y-auto custom-scrollbar">
+                          {filteredCompanies.length > 0 && filteredCompanies.map(comp => (
+                            <li key={comp.id} onClick={() => handleCompanySelect(comp)} className="px-4 py-2.5 text-sm font-normal cursor-pointer text-slate-600 hover:bg-slate-50 hover:text-primary transition-colors flex justify-between items-center">
+                              <span className={`truncate ${formData.id_perusahaan === String(comp.id) ? "font-bold text-primary" : ""}`}>
+                                {comp.nama || comp.nama_perusahaan}
+                              </span>
+                              {formData.id_perusahaan === String(comp.id) && <Check size={16} className="text-primary shrink-0 ml-2" />}
+                            </li>
+                          ))}
+
+                          {companySearchTerm.trim() && !filteredCompanies.some(c => (c.nama||c.nama_perusahaan)?.toLowerCase() === companySearchTerm.trim().toLowerCase()) && (
+                            <li onClick={handleAddCustomCompany} className="px-4 py-3 text-sm text-primary font-bold cursor-pointer hover:bg-primary/5 flex items-center gap-2 border-t border-gray-50">
+                              <Plus size={14} className="shrink-0" />
+                              <span className="truncate">Tambahkan "{companySearchTerm.trim()}"</span>
+                            </li>
+                          )}
+
+                          {filteredCompanies.length === 0 && !companySearchTerm.trim() && (
+                            <li className="px-4 py-3 text-xs text-gray-400 italic text-center">Ketik untuk mencari...</li>
+                          )}
+                        </ul>
+                      </div>
+                    )}
+                    {errors.perusahaan && <p className="text-xs text-red-500 font-medium mt-1">{errors.perusahaan}</p>}
+                  </div>
+
+                  <div className="relative z-[90]">
+                    <label className="text-[11px] font-black text-primary uppercase tracking-widest mb-2 block">
+                      Tanggal Berakhir <span className="text-red-500">*</span>
+                    </label>
+                    <input type="date" name="tanggal_berakhir" value={formData.tanggal_berakhir} min={minDate} onChange={handleInputChange} className={inputClass(errors.tanggal_berakhir)} />
+                    {errors.tanggal_berakhir && <p className="text-xs text-red-500 font-medium mt-1">{errors.tanggal_berakhir}</p>}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 relative z-[40]">
+                  <div className="relative">
+                    <label className="text-[11px] font-black text-primary uppercase tracking-widest mb-2 block">
+                      Jam Mulai <span className="text-red-500">*</span>
+                    </label>
+                    <input type="time" name="jam_mulai" value={formData.jam_mulai} onChange={handleInputChange} className={inputClass(errors.jam_mulai)} />
+                    {errors.jam_mulai && <p className="text-xs text-red-500 font-medium mt-1">{errors.jam_mulai}</p>}
+                  </div>
+                  <div className="relative">
+                    <label className="text-[11px] font-black text-primary uppercase tracking-widest mb-2 block">
+                      Jam Berakhir <span className="text-red-500">*</span>
+                    </label>
+                    <input type="time" name="jam_berakhir" value={formData.jam_berakhir} onChange={handleInputChange} className={inputClass(errors.jam_berakhir)} />
+                    {errors.jam_berakhir && <p className="text-xs text-red-500 font-medium mt-1">{errors.jam_berakhir}</p>}
+                  </div>
+                </div>
+
+                <div className={`z-[35] ${dropdownWrapperClass}`}>
+                  <SmoothDropdown
+                    label={<>Tipe Pekerjaan <span className="text-red-500">*</span></>}
+                    placeholder="Pilih Tipe Pekerjaan"
+                    options={["Full-time", "Part-time", "Freelance", "Internship", "Contract"]}
+                    value={formData.tipe_pekerjaan || ""}
+                    onSelect={(val) => {
+                      setFormData(prev => ({ ...prev, tipe_pekerjaan: val }));
+                      if (errors.tipe_pekerjaan) setErrors(prev => ({ ...prev, tipe_pekerjaan: undefined }));
+                    }}
+                  />
+                  {errors.tipe_pekerjaan && <p className="text-xs text-red-500 font-medium mt-1">{errors.tipe_pekerjaan}</p>}
+                </div>
+
+                {/* FORM TAMBAHAN JIKA PERUSAHAAN BARU */}
+                {!isExistingCompany && formData.perusahaan.trim() !== '' && (
+                  <div className="p-6 border border-slate-200 rounded-2xl bg-slate-50/50 space-y-6 relative z-[30] animate-in slide-in-from-top-4 duration-300">
+                    <p className="text-[11px] font-black text-amber-600 bg-amber-50 px-3 py-1.5 rounded-lg inline-block">PERUSAHAAN BARU, MOHON LENGKAPI ALAMAT:</p>
+                    
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 relative z-[25]">
+                      <div className={`z-[50] ${dropdownWrapperClass}`}>
+                        <SmoothDropdown
+                          label={<>Provinsi <span className="text-red-500">*</span></>}
+                          isSearchable={true}
+                          placeholder={loadingProvinsi ? "Memuat..." : "Pilih Provinsi"}
+                          options={provinsiList.map(p => p.nama)}
+                          value={provinsiList.find(p => String(p.id) === String(formData.id_provinsi))?.nama || ""}
+                          onSelect={(namaProv) => {
+                            const prov = provinsiList.find(p => p.nama === namaProv);
+                            if (prov) {
+                              setFormData({ ...formData, id_provinsi: String(prov.id), id_kota: '' });
+                              if (errors.id_provinsi) setErrors(prev => ({ ...prev, id_provinsi: undefined }));
+                            }
+                          }}
+                        />
+                        {errors.id_provinsi && <p className="text-xs text-red-500 font-medium mt-1">{errors.id_provinsi}</p>}
+                      </div>
+
+                      <div className={`z-[40] ${dropdownWrapperClass}`}>
+                        <SmoothDropdown
+                          label={<>Kota <span className="text-red-500">*</span></>}
+                          isSearchable={true}
+                          placeholder={!formData.id_provinsi ? "Pilih provinsi dulu" : loadingKota ? "Memuat..." : "Pilih Kota"}
+                          options={kotaList.map(k => k.nama)}
+                          value={kotaList.find(k => String(k.id) === String(formData.id_kota))?.nama || ""}
+                          onSelect={(namaKota) => {
+                            const kota = kotaList.find(k => k.nama === namaKota);
+                            if (kota) {
+                              setFormData({ ...formData, id_kota: String(kota.id) });
+                              if (errors.id_kota) setErrors(prev => ({ ...prev, id_kota: undefined }));
+                            }
+                          }}
+                        />
+                        {errors.id_kota && <p className="text-xs text-red-500 font-medium mt-1">{errors.id_kota}</p>}
+                      </div>
+                    </div>
+
+                    <div className="relative md:col-span-2">
+                      <label className="text-[11px] font-black text-primary uppercase tracking-widest mb-2 block">
+                        Alamat Perusahaan Baru <span className="text-red-500">*</span>
+                      </label>
+                      
+                      {(!formData.alamat_perusahaan && !formData.latitude_perusahaan) ? (
+                        <button
+                          type="button"
+                          onClick={handleOpenMap}
+                          className="w-full flex items-center justify-center gap-2 py-4 bg-primary/5 border-2 border-dashed border-primary/40 text-primary rounded-xl hover:bg-primary/10 transition-all text-sm font-bold cursor-pointer"
+                        >
+                          <MapPin size={18} /> Buka Peta untuk Pilih Lokasi
+                        </button>
+                      ) : (
+                        <div className={`flex h-[48px] w-full items-center border ${errors.alamat_perusahaan ? 'border-red-400 bg-red-50/50' : 'border-slate-200 bg-slate-50'} rounded-xl overflow-hidden focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 transition-all`}>
+                          <input
+                            name="alamat_perusahaan"
+                            value={formData.alamat_perusahaan}
+                            onChange={handleInputChange}
+                            className="w-full h-full px-4 text-sm font-semibold outline-none bg-transparent"
+                            placeholder="Masukkan alamat lengkap perusahaan"
+                          />
+                          <button
+                            type="button"
+                            onClick={handleOpenMap}
+                            className="h-full px-5 bg-primary text-white text-sm font-bold flex items-center gap-2 hover:bg-primary/90 transition-colors cursor-pointer border-l border-transparent shrink-0"
+                          >
+                            <MapPin size={16} /> <span className="hidden sm:inline">Ubah Peta</span>
+                          </button>
+                        </div>
+                      )}
+                      
+                      {formData.latitude_perusahaan !== null && formData.longitude_perusahaan !== null && (
+                        <p className="text-xs text-emerald-600 mt-2 font-bold flex items-center gap-1">
+                          <Check size={12} strokeWidth={3} /> Koordinat peta tersimpan
+                        </p>
+                      )}
+                      {errors.alamat_perusahaan && <p className="text-xs text-red-500 font-medium mt-1">{errors.alamat_perusahaan}</p>}
+                    </div>
+                  </div>
+                )}
+
+                {/* BAGIAN SKILLS */}
+                <div className="relative z-[20] focus-within:z-[100]" ref={skillDropdownRef}>
+                  <label className="text-[11px] font-black text-primary uppercase tracking-widest mb-2 block">
+                    Skills <span className="normal-case opacity-70 font-medium">(Opsional)</span>
+                  </label>
+
+                  <div className="flex flex-wrap gap-2 mb-3">
+                    {selectedSkills.map(skill => (
+                      <span key={skill.id} className="flex items-center gap-1.5 px-3 py-1.5 bg-primary/5 text-primary text-xs font-bold rounded-lg border border-primary/10">
+                        {skill.nama}
+                        <button type="button" onClick={() => removeSkill(skill.id)} className="hover:text-red-500 cursor-pointer ml-1">
+                          <X size={14} strokeWidth={3} />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+
+                  <div className="relative flex items-center gap-2">
+                    <div className="relative flex-1">
+                      <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+                      <input
+                        type="text"
+                        value={skillSearch}
+                        onChange={(e) => { setSkillSearch(e.target.value); setShowSkillDropdown(true); }}
+                        onFocus={() => setShowSkillDropdown(true)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            if (skillSearch && filteredSkills.length === 0) handleCreateSkill();
+                          }
+                        }}
+                        placeholder="Cari dan pilih skill..."
+                        className="w-full h-[48px] pl-11 pr-4 bg-slate-50 border border-slate-200 rounded-xl text-sm font-normal focus:ring-2 focus:ring-primary/20 outline-none transition-all"
+                        disabled={creatingSkill}
+                      />
+                      {showSkillDropdown && (
+                        <div className="absolute z-[120] top-[105%] left-0 w-full bg-white border border-gray-200 rounded-xl shadow-lg max-h-48 overflow-y-auto py-2">
+                          {filteredSkills.length > 0 ? filteredSkills.map(s => (
+                            <div key={s.id} onClick={() => addSkill(s)} className="px-4 py-2.5 text-sm font-medium cursor-pointer hover:bg-slate-50 hover:text-primary">
+                              {s.nama || s.name}
+                            </div>
+                          )) : skillSearch.trim() ? (
+                            <div 
+                              onClick={handleCreateSkill} 
+                              className="px-4 py-3 text-sm text-primary font-bold cursor-pointer hover:bg-primary/5 flex items-center gap-2"
+                            >
+                              {creatingSkill ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}
+                              Tambahkan "{skillSearch}" sebagai skill baru
+                            </div>
+                          ) : (
+                            <div className="px-4 py-3 text-xs text-gray-400 italic text-center">Ketik untuk mencari atau menambah skill</div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                    
+                    {skillSearch && filteredSkills.length === 0 && (
+                      <button
+                        type="button"
+                        onClick={handleCreateSkill}
+                        disabled={creatingSkill}
+                        className="flex items-center gap-1.5 px-6 h-[48px] bg-primary text-white rounded-xl text-sm font-bold shadow-md hover:bg-primary/80 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
+                      >
+                        {creatingSkill ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
+                        <span className="hidden sm:inline">Tambah</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="relative z-[10]">
+                  <label className="text-[11px] font-black text-primary uppercase tracking-widest mb-2.5 block">
+                    Deskripsi & Kualifikasi Pekerjaan <span className="text-red-500">*</span>
+                  </label>
+                  <div className={errors.deskripsi ? 'ring-2 ring-red-400 rounded-xl' : ''}>
+                    <RichTextEditor
+                      content={formData.deskripsi}
+                      onChange={(html) => {
+                        setFormData(prev => ({ ...prev, deskripsi: html }));
+                        if (errors.deskripsi) setErrors(prev => ({ ...prev, deskripsi: undefined }));
+                      }}
+                      placeholder="Jelaskan peran, tanggung jawab, kualifikasi, syarat khusus, benefit tambahan..."
+                      minHeight="200px"
+                    />
+                  </div>
+                  {errors.deskripsi && <p className="text-xs text-red-500 font-bold mt-1.5">{errors.deskripsi}</p>}
+                </div>
+
+                {/* KOMPONEN INPUT NOMOR KONTAK DINAMIS */}
+                <div className="relative z-[5]">
+                  <label className="text-[11px] font-black text-primary uppercase tracking-widest mb-2.5 block">
+                    Nomor Kontak <span className="text-red-500">*</span>
+                  </label>
+                  <div className="space-y-4">
+                    {formData.nomor_kontak.map((kontak, idx) => (
+                      <div key={idx} className="flex flex-col">
+                        <div className="flex gap-2 items-start">
+                          <div className="flex-1 relative">
+                            <input 
+                              value={kontak} 
+                              onChange={(e) => handleContactChange(idx, e.target.value)} 
+                              placeholder="Contoh: 08123456789" 
+                              className={inputClass(errors[`nomor_kontak_${idx}`])} 
+                            />
+                          </div>
+                          
+                          {formData.nomor_kontak.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => removeContact(idx)}
+                              className="flex shrink-0 items-center justify-center bg-red-50 text-red-500 hover:bg-red-100 rounded-xl transition-colors cursor-pointer h-[48px] w-[48px]"
+                              title="Hapus Nomor Kontak"
+                            >
+                              <Trash2 size={20} />
+                            </button>
+                          )}
+                        </div>
+                        {errors[`nomor_kontak_${idx}`] && (
+                          <p className="text-xs text-red-500 font-bold mt-1.5 ml-1">
+                            {errors[`nomor_kontak_${idx}`]}
+                          </p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                  
+                  {formData.nomor_kontak.length < 3 && (
+                    <div className="pt-3">
+                      <button
+                        type="button"
+                        onClick={addContact}
+                        className="flex items-center gap-1.5 text-xs font-bold text-primary hover:text-primary/80 transition-colors cursor-pointer px-1"
+                      >
+                        <Plus size={14} strokeWidth={3} /> Tambah Nomor Kontak Lain
+                      </button>
+                    </div>
                   )}
                 </div>
               </div>
+            </div>
 
-              <div className="relative z-[10]">
-                <label className="text-[11px] font-black text-primary uppercase tracking-widest mb-2 block">
-                  Deskripsi & Kualifikasi Pekerjaan <span className="text-red-500">*</span>
-                </label>
-                <textarea name="deskripsi" rows={5} value={formData.deskripsi} onChange={handleInputChange} placeholder="Jelaskan peran, tanggung jawab..." className={`w-full px-5 py-4 bg-slate-50 border ${errors.deskripsi ? 'border-red-400' : 'border-slate-200'} rounded-xl text-sm font-normal outline-none focus:ring-2 focus:ring-primary/20 resize-none min-h-[120px]`} />
-                {errors.deskripsi && <p className="text-xs text-red-500 font-medium mt-1">{errors.deskripsi}</p>}
-              </div>
-
-              {/* KOMPONEN INPUT NOMOR KONTAK DINAMIS */}
-              <div className="relative z-[5]">
-                <label className="text-[11px] font-black text-primary uppercase tracking-widest mb-2 block">
-                  Nomor Kontak <span className="text-red-500">*</span>
-                </label>
-                <div className="space-y-4">
-                  {formData.nomor_kontak.map((kontak, idx) => (
-                    <div key={idx} className="flex flex-col">
-                      <div className="flex gap-2 items-start">
-                        <div className="flex-1 relative">
-                          <input 
-                            value={kontak} 
-                            onChange={(e) => handleContactChange(idx, e.target.value)} 
-                            placeholder="Contoh: 08123456789" 
-                            className={inputClass(errors[`nomor_kontak_${idx}`])} 
-                          />
-                        </div>
-                        
-                        {formData.nomor_kontak.length > 1 && (
-                          <button
-                            type="button"
-                            onClick={() => removeContact(idx)}
-                            className="flex shrink-0 items-center justify-center bg-red-50 text-red-500 hover:bg-red-100 rounded-xl transition-colors cursor-pointer h-[48px] w-[48px]"
-                            title="Hapus Nomor Kontak"
-                          >
-                            <Trash2 size={20} />
-                          </button>
-                        )}
-                      </div>
-                      {errors[`nomor_kontak_${idx}`] && (
-                        <p className="text-xs text-red-500 font-bold mt-1.5 ml-1">
-                          {errors[`nomor_kontak_${idx}`]}
-                        </p>
-                      )}
-                    </div>
-                  ))}
-                </div>
-                
-                {formData.nomor_kontak.length < 3 && (
-                  <div className="pt-3">
-                    <button
-                      type="button"
-                      onClick={addContact}
-                      className="flex items-center gap-1.5 text-xs font-bold text-primary hover:text-primary/80 transition-colors cursor-pointer px-1"
-                    >
-                      <Plus size={14} strokeWidth={3} /> Tambah Nomor Kontak Lain
-                    </button>
-                  </div>
-                )}
-              </div>
-
+            {/* Footer Form / Tombol Aksi */}
+            <div className="p-6 md:p-8 border-t border-gray-100 flex justify-end gap-4 bg-white">
+              <button 
+                type="button"
+                onClick={() => navigate('/wb-admin/jobs')} 
+                disabled={submitting} 
+                className="px-6 py-3 bg-white border border-slate-200 text-slate-600 font-bold rounded-xl hover:bg-slate-50 transition-all text-sm cursor-pointer"
+              >
+                Batal
+              </button>
+              <button 
+                type="button"
+                onClick={handleSubmit} 
+                disabled={submitting} 
+                className="flex items-center gap-2 px-8 py-3 bg-primary text-white font-bold rounded-xl hover:bg-primary/80 transition-all shadow-md active:scale-95 disabled:opacity-50 cursor-pointer text-sm"
+              >
+                {submitting ? <Loader2 size={18} className="animate-spin" /> : <>{isEditMode ? 'Simpan' : 'Kirim'} <Send size={16} /></>}
+              </button>
             </div>
           </div>
-
-          {/* Footer Modal / Tombol Aksi */}
-          <div className="p-6 border-t border-gray-100 flex justify-end gap-4 bg-white sticky bottom-0 z-[110] shadow-[0_-10px_30px_rgba(0,0,0,0.02)]">
-            <button onClick={onClose} disabled={submitting} className="px-6 py-3 bg-white border border-slate-200 text-slate-600 font-bold rounded-xl hover:bg-slate-50 transition-all text-sm cursor-pointer">
-              Batal
-            </button>
-            <button onClick={handleSubmit} disabled={submitting} className="flex items-center gap-2 px-8 py-3 bg-primary text-white font-bold rounded-xl hover:bg-primary/80 transition-all shadow-md active:scale-95 disabled:opacity-50 cursor-pointer text-sm">
-              {submitting ? <Loader2 size={18} className="animate-spin" /> : <>{isEditMode ? 'Simpan' : 'Kirim'} <Send size={16} /></>}
-            </button>
-          </div>
-        </div>
+        )}
       </div>
 
       <LocationPicker
@@ -878,7 +894,6 @@ export default function TambahLowongan({ isOpen, onClose, onSuccess, editJob = n
         initialAddress={formData.alamat_perusahaan || ''}
         title="Pilih Lokasi Perusahaan"
       />
-    </>,
-    document.body
+    </div>
   );
 }

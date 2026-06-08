@@ -12,6 +12,7 @@ export const useThemeSettings = () => {
 // Default fallback values
 const DEFAULT_THEME = {
   namaSekolah: 'SMKN 2 Kraksaan',
+  logoText: 'Tracer Alumni',
   primaryColor: '#3c5759',
   secondaryColor: '#f3f4f4',
   thirdColor: '#9ca3af',
@@ -72,6 +73,7 @@ export const ThemeProvider = ({ children }) => {
   const mapApiToTheme = (data) => {
     return {
       namaSekolah: data.nama_sekolah || DEFAULT_THEME.namaSekolah,
+      logoText: data.logo_text || DEFAULT_THEME.logoText,
       primaryColor: data.primary_color || DEFAULT_THEME.primaryColor,
       secondaryColor: data.secondary_color || DEFAULT_THEME.secondaryColor,
       thirdColor: data.third_color || DEFAULT_THEME.thirdColor,

@@ -15,6 +15,7 @@ export default function TampilanPreview({
   secondaryColor, 
   thirdColor,
   logo,
+  logoText,
   loginBg,
   landingBg,
   namaSekolah,
@@ -86,6 +87,7 @@ export default function TampilanPreview({
           {activeTab === 'landing' && (
             <PreviewLanding 
               primaryColor={primaryColor} thirdColor={thirdColor} logo={logo} 
+              logoText={logoText}
               namaSekolah={namaSekolah} landingBg={landingBg} 
               landingTitle={landingTitle} landingDescription={landingDescription} 
             />

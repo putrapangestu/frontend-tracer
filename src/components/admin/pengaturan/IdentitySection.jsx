@@ -1,11 +1,13 @@
 import React from 'react';
-import { Eye, Upload, Image as ImageIcon } from 'lucide-react';
+import { Eye, Upload, Image as ImageIcon, Save } from 'lucide-react';
 
 export default function IdentitySection({
   namaSekolah, setNamaSekolah,
+  logoText, setLogoText,
   logoPreview, setLogoPreview, setLogoFile, logoInputRef,
   loginBgPreview, setLoginBgPreview, setLoginBgFile, loginBgInputRef,
-  openPreview, handleImageChange
+  openPreview, handleImageChange,
+  onSave, isSaving
 }) {
   return (
     <section>
@@ -20,13 +22,23 @@ export default function IdentitySection({
       </div>
 
       <div className="space-y-8">
-        <div>
-          <label className="block text-sm font-bold text-gray-700 mb-3">Nama Sekolah / Organisasi</label>
-          <input
-            type="text" value={namaSekolah} onChange={(e) => setNamaSekolah(e.target.value)}
-            className="w-full lg:w-1/2 px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm outline-none transition-all focus:ring-2 focus:ring-primary/20 focus:border-primary focus:bg-white"
-            placeholder="Contoh: SMKN 2 Kraksaan"
-          />
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div>
+            <label className="block text-sm font-bold text-gray-700 mb-3">Nama Sekolah / Organisasi</label>
+            <input
+              type="text" value={namaSekolah} onChange={(e) => setNamaSekolah(e.target.value)}
+              className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm outline-none transition-all focus:ring-2 focus:ring-primary/20 focus:border-primary focus:bg-white"
+              placeholder="Contoh: SMKN 2 Kraksaan"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-bold text-gray-700 mb-3">Teks Logo Navbar</label>
+            <input
+              type="text" value={logoText} onChange={(e) => setLogoText(e.target.value)}
+              className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm outline-none transition-all focus:ring-2 focus:ring-primary/20 focus:border-primary focus:bg-white"
+              placeholder="Contoh: Tracer Alumni"
+            />
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 border-t border-gray-50 pt-6">
@@ -84,6 +96,21 @@ export default function IdentitySection({
             </div>
           </div>
         </div>
+      </div>
+
+      <div className="flex justify-end mt-6 pt-4 border-t border-gray-100">
+        <button
+          onClick={onSave}
+          disabled={isSaving}
+          className="px-6 py-2.5 rounded-xl text-xs font-bold text-white bg-primary hover:opacity-90 active:scale-95 transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+        >
+          {isSaving ? (
+            <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+          ) : (
+            <Save size={14} />
+          )}
+          {isSaving ? 'Menyimpan...' : 'Simpan Identitas'}
+        </button>
       </div>
     </section>
   );

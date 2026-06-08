@@ -1,11 +1,12 @@
 import React from 'react';
-import { Eye, Upload, Image as ImageIcon } from 'lucide-react';
+import { Eye, Upload, Image as ImageIcon, Save } from 'lucide-react';
 
 export default function LandingPageSection({
   landingTitle, setLandingTitle,
   landingDescription, setLandingDescription,
   landingBgPreview, setLandingBgPreview, setLandingBgFile, landingBgInputRef,
-  openPreview, handleImageChange
+  openPreview, handleImageChange,
+  onSave, isSaving
 }) {
   return (
     <section>
@@ -67,6 +68,21 @@ export default function LandingPageSection({
               </div>
             </div>
         </div>
+      </div>
+
+      <div className="flex justify-end mt-6 pt-4 border-t border-gray-100">
+        <button
+          onClick={onSave}
+          disabled={isSaving}
+          className="px-6 py-2.5 rounded-xl text-xs font-bold text-white bg-primary hover:opacity-90 active:scale-95 transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+        >
+          {isSaving ? (
+            <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+          ) : (
+            <Save size={14} />
+          )}
+          {isSaving ? 'Menyimpan...' : 'Simpan Landing Page'}
+        </button>
       </div>
     </section>
   );

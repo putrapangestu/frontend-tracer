@@ -19,6 +19,7 @@ const PengumumanDetail = lazy(() => import("../pages/admin/PengumumanDetail"));
 const UserManagement = lazy(() => import("../pages/admin/UserManagement"))
 const JobsManagement = lazy(() => import("../pages/admin/JobsManagement"));
 const JobDetail = lazy(() => import("../pages/admin/JobDetail"));
+const TambahLowongan = lazy(() => import("../pages/admin/TambahLowongan"));
 const MasterTable = lazy(() => import("../pages/admin/MasterTable"));
 const StatusKarir = lazy(() => import("../pages/admin/StatusKarir"));
 const Kuesioner = lazy(() => import("../pages/admin/Kuesioner"));
@@ -88,6 +89,8 @@ export default function AppRouter() {
             </Route>
             <Route path="jobs">
               <Route index element={<JobsManagement />} />
+              <Route path="tambah" element={<TambahLowongan />} />
+              <Route path="edit/:id" element={<TambahLowongan />} />
               <Route path="job-detail/:id" element={<JobDetail />} />
             </Route>
             <Route path="status-karir">

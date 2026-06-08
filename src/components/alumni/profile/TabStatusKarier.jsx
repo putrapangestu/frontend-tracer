@@ -170,7 +170,7 @@ export default function TabStatusKarier({ profile, onRefresh, onShowSuccess, isV
         masterDataApi.getProvinsi(),
         masterDataApi.getBidangUsaha(),
         masterDataApi.getJurusanKuliah(),
-        masterDataApi.getPerusahaan().catch(() => ({ data: { data: [] } })),
+        masterDataApi.getPerusahaan({ per_page: 2000 }).catch(() => ({ data: { data: [] } })),
         masterDataApi.getUniversitas().catch(() => ({ data: { data: [] } })),
         alumniApi.getAlumniDirectory({ per_page: 1000 }).catch(() => ({ data: { data: [] } }))
       ]);

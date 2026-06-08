@@ -1,10 +1,13 @@
 import React from 'react';
 
+import { Save } from 'lucide-react';
+
 export default function ThemeColorSection({
   primaryColor, setPrimaryColor, primaryPickerRef,
   secondaryColor, setSecondaryColor, secondaryPickerRef,
   thirdColor, setThirdColor, thirdPickerRef,
-  handleColorTextChange
+  handleColorTextChange,
+  onSave, isSaving
 }) {
   const colors = [
     { label: 'Primary', sub: 'Warna utama', val: primaryColor, set: setPrimaryColor, ref: primaryPickerRef },
@@ -44,6 +47,21 @@ export default function ThemeColorSection({
             </div>
           </div>
         ))}
+      </div>
+
+      <div className="flex justify-end mt-6 pt-4 border-t border-gray-100">
+        <button
+          onClick={onSave}
+          disabled={isSaving}
+          className="px-6 py-2.5 rounded-xl text-xs font-bold text-white bg-primary hover:opacity-90 active:scale-95 transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+        >
+          {isSaving ? (
+            <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+          ) : (
+            <Save size={14} />
+          )}
+          {isSaving ? 'Menyimpan...' : 'Simpan Warna Tema'}
+        </button>
       </div>
     </section>
   );

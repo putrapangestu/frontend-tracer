@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
-import { createPortal } from "react-dom"; // TAMBAHKAN INI
+import { createPortal } from "react-dom";
+import { useNavigate } from "react-router-dom";
 import {
   Search,
   Plus,
@@ -9,11 +10,10 @@ import {
   Hourglass,
   CalendarClock,
   Layers,
-  X, // TAMBAHKAN INI
+  X,
 } from "lucide-react";
 
 import { adminApi } from "../../api/admin";
-import TambahLowongan from "./TambahLowongan";
 import { alertSuccess, alertError, alertConfirm } from "../../utilitis/alert";
 import { downloadCsv } from "../../utilitis/export";
 
@@ -34,8 +34,8 @@ const getDisplayStatus = (job) => {
 };
 
 export default function ManajemenPekerjaan() {
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("Semua");
-  const [isModalOpen, setIsModalOpen] = useState(false);
   const [jobs, setJobs] = useState([]);
   const [lowonganStats, setLowonganStats] = useState(null);
   const [categories, setCategories] = useState([]);
@@ -44,7 +44,6 @@ export default function ManajemenPekerjaan() {
   const [loading, setLoading] = useState(true); 
   const [loadingStats, setLoadingStats] = useState(true); 
   const [currentPage, setCurrentPage] = useState(1);
-  const [editingJob, setEditingJob] = useState(null);
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [selectedImage, setSelectedImage] = useState(null);
 
@@ -133,21 +132,7 @@ export default function ManajemenPekerjaan() {
   };
 
   const handleEdit = (job) => {
-    setEditingJob(job);
-    setIsModalOpen(true);
-  };
-
-  const handleModalClose = () => {
-    setIsModalOpen(false);
-    setEditingJob(null);
-  };
-
-  const handleFormSuccess = () => {
-    const isEdit = !!editingJob;
-    handleModalClose();
-    alertSuccess(isEdit ? "Lowongan berhasil diperbarui" : "Lowongan berhasil ditambahkan");
-    fetchJobs();
-    fetchStats();
+    navigate(`/wb-admin/jobs/edit/${job.id}`);
   };
 
   // --- FILTER & PAGINATION ---
@@ -194,7 +179,7 @@ export default function ManajemenPekerjaan() {
               <button onClick={handleExportCSV} className="cursor-pointer flex items-center justify-center gap-2 p-3 bg-white border border-gray-200 text-primary font-bold rounded-xl active:scale-95 transition-all text-xs shadow-sm ">
                 <Download size={16} /> <span>Eksport CSV</span>
               </button>
-              <button onClick={() => setIsModalOpen(true)} className="cursor-pointer flex items-center justify-center gap-2 p-3 bg-primary text-white font-bold rounded-xl active:scale-95 transition-all text-xs shadow-md shadow-primary/20">
+              <button onClick={() => navigate('/wb-admin/jobs/tambah')} className="cursor-pointer flex items-center justify-center gap-2 p-3 bg-primary text-white font-bold rounded-xl active:scale-95 transition-all text-xs shadow-md shadow-primary/20">
                 <Plus size={16} /> <span>Buat Lowongan</span>
               </button>
             </>
@@ -283,7 +268,7 @@ export default function ManajemenPekerjaan() {
                     <Download size={16} className="group-hover:scale-110 transition-transform" />
                     <span>Eksport CSV</span>
                   </button>
-                  <button onClick={() => setIsModalOpen(true)} className="cursor-pointer flex items-center justify-center gap-2 p-3 bg-primary text-white font-bold rounded-xl hover:opacity-90 active:scale-95 transition-all text-xs shadow-md shadow-primary/20 group">
+                  <button onClick={() => navigate('/wb-admin/jobs/tambah')} className="cursor-pointer flex items-center justify-center gap-2 p-3 bg-primary text-white font-bold rounded-xl hover:opacity-90 active:scale-95 transition-all text-xs shadow-md shadow-primary/20 group">
                     <Plus size={16} className="group-hover:rotate-90 transition-transform" />
                     <span>Buat Lowongan</span>
                   </button>
@@ -332,12 +317,7 @@ export default function ManajemenPekerjaan() {
         </div>
       </div>
 
-      <TambahLowongan
-        isOpen={isModalOpen}
-        onClose={handleModalClose}
-        onSuccess={handleFormSuccess}
-        editJob={editingJob}
-      />
+
 
       {/* --- RENDER MODAL GAMBAR (MENGGUNAKAN PORTAL) --- */}
       {selectedImage && createPortal(
