@@ -1,7 +1,7 @@
 import React from 'react';
 import { Image as ImageIcon, Briefcase, GraduationCap, Users, Search } from 'lucide-react';
 
-export default function PreviewLanding({ primaryColor, thirdColor, logo, namaSekolah, landingBg, landingTitle, landingDescription }) {
+export default function PreviewLanding({ primaryColor, thirdColor, logo, logoText, namaSekolah, landingBg, landingTitle, landingDescription }) {
   return (
     <div className="space-y-12 animate-in fade-in duration-500">
       <div>
@@ -18,7 +18,7 @@ export default function PreviewLanding({ primaryColor, thirdColor, logo, namaSek
                 {logo ? <img src={logo} className="w-full h-full object-contain" alt="Logo" /> : <ImageIcon size={16} className="text-gray-400" />}
               </div>
               <div className="flex flex-col">
-                <span className="text-[11px] font-black leading-tight" style={{ color: primaryColor }}>Alumni Tracer</span>
+                <span className="text-[11px] font-black leading-tight" style={{ color: primaryColor }}>{logoText || 'Tracer Alumni'}</span>
                 <span className="text-[7px] font-bold text-gray-500">{namaSekolah || "SMKN 2 Kraksaan"}</span>
               </div>
             </div>

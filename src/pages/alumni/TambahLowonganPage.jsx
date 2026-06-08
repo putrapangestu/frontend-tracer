@@ -95,7 +95,7 @@ export default function TambahLowonganPage() {
         const [provRes, skillsRes, perusahaanRes] = await Promise.all([
           masterDataApi.getProvinsi(),
           masterDataApi.getSkills(),
-          masterDataApi.getPerusahaan().catch(() => ({ data: { data: [] } })),
+          masterDataApi.getPerusahaan({ per_page: 2000 }).catch(() => ({ data: { data: [] } })),
         ]);
         const provData = provRes.data?.data || provRes.data || [];
         setProvinsiList(Array.isArray(provData) ? provData : []);

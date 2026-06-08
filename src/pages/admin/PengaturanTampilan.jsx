@@ -22,6 +22,7 @@ export default function PengaturanTampilan() {
   const [isLoading, setIsLoading] = useState(true);
 
   const [namaSekolah, setNamaSekolah] = useState(theme?.namaSekolah || 'SMKN 2 Kraksaan');
+  const [logoText, setLogoText] = useState(theme?.logoText || 'Tracer Alumni');
   const [primaryColor, setPrimaryColor] = useState(theme?.primaryColor || '#3C5759');
   const [secondaryColor, setSecondaryColor] = useState(theme?.secondaryColor || '#F3F4F4');
   const [thirdColor, setThirdColor] = useState(theme?.thirdColor || '#9CA3AF');
@@ -51,7 +52,15 @@ export default function PengaturanTampilan() {
   const [loginBgFile, setLoginBgFile] = useState(null);
   const [landingBgFile, setLandingBgFile] = useState(null);
 
-  const [isSaving, setIsSaving] = useState(false);
+  const [isSavingMeta, setIsSavingMeta] = useState(false);
+  const [isSavingIdentity, setIsSavingIdentity] = useState(false);
+  const [isSavingLanding, setIsSavingLanding] = useState(false);
+  const [isSavingTheme, setIsSavingTheme] = useState(false);
+  const [isSavingFooter, setIsSavingFooter] = useState(false);
+  const [isRevertingOrResetting, setIsRevertingOrResetting] = useState(false);
+
+  const isSaving = isSavingMeta || isSavingIdentity || isSavingLanding || isSavingTheme || isSavingFooter || isRevertingOrResetting;
+
   const [showPreviewModal, setShowPreviewModal] = useState(false);
   const [activePreviewTab, setActivePreviewTab] = useState('landing');
 
@@ -66,6 +75,7 @@ export default function PengaturanTampilan() {
   useEffect(() => {
     if (theme) {
       setNamaSekolah(theme.namaSekolah);
+      setLogoText(theme.logoText || 'Tracer Alumni');
       setPrimaryColor(theme.primaryColor);
       setSecondaryColor(theme.secondaryColor);
       setThirdColor(theme.thirdColor);
@@ -124,24 +134,110 @@ export default function PengaturanTampilan() {
     }
   };
 
-  const handleSave = async () => {
+  const handleSaveMetaData = async () => {
     if (!metaDescription || metaDescription.trim() === '') {
       alertError('Meta deskripsi wajib diisi.');
       return; 
     }
-    const confirm = await alertConfirm("Terapkan perubahan tampilan ini ke seluruh sistem?");
+    const confirm = await alertConfirm("Simpan perubahan metadata (SEO)?");
     if (!confirm.isConfirmed) return;
 
-    setIsSaving(true);
+    setIsSavingMeta(true);
+    try {
+      const metaDataForm = new FormData();
+      if (metaTitle) metaDataForm.append('title', metaTitle);
+      metaDataForm.append('description', metaDescription);
+      if (metaIconFile) metaDataForm.append('icon', metaIconFile);
 
+      await adminApi.updateMetaData(metaDataForm);
+      await refreshFromApi();
+      setMetaIconFile(null);
+      alertSuccess("Metadata SEO berhasil diperbarui.");
+    } catch (error) {
+      console.error('Gagal menyimpan metadata:', error);
+      alertError(error.response?.data?.message || 'Terjadi kesalahan saat menyimpan metadata.');
+    } finally {
+      setIsSavingMeta(false);
+    }
+  };
+
+  const handleSaveIdentity = async () => {
+    const confirm = await alertConfirm("Simpan perubahan identitas sekolah?");
+    if (!confirm.isConfirmed) return;
+
+    setIsSavingIdentity(true);
     try {
       const formData = new FormData();
       formData.append('nama_sekolah', namaSekolah);
+      formData.append('logo_text', logoText);
+      if (logoFile) formData.append('logo', logoFile);
+      if (loginBgFile) formData.append('login_bg', loginBgFile);
+
+      await adminApi.updatePengaturanTampilan(formData);
+      await refreshFromApi();
+      setLogoFile(null);
+      setLoginBgFile(null);
+      alertSuccess("Identitas sekolah berhasil diperbarui.");
+    } catch (error) {
+      console.error('Gagal menyimpan identitas:', error);
+      alertError(error.response?.data?.message || 'Terjadi kesalahan saat menyimpan identitas.');
+    } finally {
+      setIsSavingIdentity(false);
+    }
+  };
+
+  const handleSaveLanding = async () => {
+    const confirm = await alertConfirm("Simpan perubahan konten landing page?");
+    if (!confirm.isConfirmed) return;
+
+    setIsSavingLanding(true);
+    try {
+      const formData = new FormData();
+      formData.append('landing_title', landingTitle);
+      formData.append('landing_description', landingDescription);
+      if (landingBgFile) formData.append('landing_bg', landingBgFile);
+
+      await adminApi.updatePengaturanTampilan(formData);
+      await refreshFromApi();
+      setLandingBgFile(null);
+      alertSuccess("Konten landing page berhasil diperbarui.");
+    } catch (error) {
+      console.error('Gagal menyimpan konten landing page:', error);
+      alertError(error.response?.data?.message || 'Terjadi kesalahan saat menyimpan konten.');
+    } finally {
+      setIsSavingLanding(false);
+    }
+  };
+
+  const handleSaveTheme = async () => {
+    const confirm = await alertConfirm("Simpan perubahan warna tema?");
+    if (!confirm.isConfirmed) return;
+
+    setIsSavingTheme(true);
+    try {
+      const formData = new FormData();
       formData.append('primary_color', primaryColor);
       formData.append('secondary_color', secondaryColor);
       formData.append('third_color', thirdColor);
-      formData.append('landing_title', landingTitle);
-      formData.append('landing_description', landingDescription);
+
+      await adminApi.updatePengaturanTampilan(formData);
+      await refreshFromApi();
+      alertSuccess("Warna tema berhasil diperbarui.");
+    } catch (error) {
+      console.error('Gagal menyimpan warna tema:', error);
+      alertError(error.response?.data?.message || 'Terjadi kesalahan saat menyimpan warna.');
+    } finally {
+      setIsSavingTheme(false);
+    }
+  };
+
+  const handleSaveFooter = async () => {
+    const confirm = await alertConfirm("Simpan perubahan footer & modal?");
+    if (!confirm.isConfirmed) return;
+
+    setIsSavingFooter(true);
+    try {
+      const formData = new FormData();
       formData.append('deskripsi_footer', deskripsiFooter);
       formData.append('email_kontak', emailKontak);
       formData.append('web_kontak', webKontak);
@@ -150,30 +246,14 @@ export default function PengaturanTampilan() {
       formData.append('teks_layanan', teksLayanan);
       formData.append('teks_dukungan', teksDukungan);
 
-      if (logoFile) formData.append('logo', logoFile);
-      if (loginBgFile) formData.append('login_bg', loginBgFile);
-      if (landingBgFile) formData.append('landing_bg', landingBgFile);
-
-      const metaDataForm = new FormData();
-      if (metaTitle) metaDataForm.append('title', metaTitle);
-      if (metaDescription) metaDataForm.append('description', metaDescription);
-      if (metaIconFile) metaDataForm.append('icon', metaIconFile);
-
       await adminApi.updatePengaturanTampilan(formData);
-      await adminApi.updateMetaData(metaDataForm);
-
       await refreshFromApi();
-
-      setLogoFile(null);
-      setLoginBgFile(null);
-      setLandingBgFile(null);
-
-      alertSuccess("Pengaturan tampilan & konten berhasil diperbarui.");
+      alertSuccess("Konten footer & modal berhasil diperbarui.");
     } catch (error) {
-      console.error('Gagal menyimpan:', error);
-      alertError(error.response?.data?.message || 'Terjadi kesalahan saat menyimpan pengaturan.');
+      console.error('Gagal menyimpan footer & modal:', error);
+      alertError(error.response?.data?.message || 'Terjadi kesalahan saat menyimpan.');
     } finally {
-      setIsSaving(false);
+      setIsSavingFooter(false);
     }
   };
 
@@ -183,7 +263,7 @@ export default function PengaturanTampilan() {
     );
     if (!confirm.isConfirmed) return;
 
-    setIsSaving(true);
+    setIsRevertingOrResetting(true);
 
     try {
       await adminApi.resetPengaturanTampilan();
@@ -196,7 +276,7 @@ export default function PengaturanTampilan() {
     } catch (error) {
       alertError(error.response?.data?.message || "Gagal mereset pengaturan.");
     } finally {
-      setIsSaving(false);
+      setIsRevertingOrResetting(false);
     }
   };
 
@@ -206,7 +286,7 @@ export default function PengaturanTampilan() {
     );
     if (!confirm.isConfirmed) return;
 
-    setIsSaving(true);
+    setIsRevertingOrResetting(true);
 
     try {
       await adminApi.revertPengaturanTampilan();
@@ -223,7 +303,7 @@ export default function PengaturanTampilan() {
         alertError(error.response?.data?.message || "Gagal mengembalikan perubahan.");
       }
     } finally {
-      setIsSaving(false);
+      setIsRevertingOrResetting(false);
     }
   };
 
@@ -248,13 +328,16 @@ export default function PengaturanTampilan() {
             metaIconPreview={metaIconPreview} setMetaIconPreview={setMetaIconPreview}
             setMetaIconFile={setMetaIconFile} metaIconInputRef={metaIconInputRef}
             openPreview={openPreview} handleImageChange={handleImageChange}
+            onSave={handleSaveMetaData} isSaving={isSavingMeta}
           />
 
           <IdentitySection 
             namaSekolah={namaSekolah} setNamaSekolah={setNamaSekolah}
+            logoText={logoText} setLogoText={setLogoText}
             logoPreview={logoPreview} setLogoPreview={setLogoPreview} setLogoFile={setLogoFile} logoInputRef={logoInputRef}
             loginBgPreview={loginBgPreview} setLoginBgPreview={setLoginBgPreview} setLoginBgFile={setLoginBgFile} loginBgInputRef={loginBgInputRef}
             openPreview={openPreview} handleImageChange={handleImageChange}
+            onSave={handleSaveIdentity} isSaving={isSavingIdentity}
           />
 
           <LandingPageSection 
@@ -262,6 +345,7 @@ export default function PengaturanTampilan() {
             landingDescription={landingDescription} setLandingDescription={setLandingDescription}
             landingBgPreview={landingBgPreview} setLandingBgPreview={setLandingBgPreview} setLandingBgFile={setLandingBgFile} landingBgInputRef={landingBgInputRef}
             openPreview={openPreview} handleImageChange={handleImageChange}
+            onSave={handleSaveLanding} isSaving={isSavingLanding}
           />
 
           <ThemeColorSection 
@@ -269,6 +353,7 @@ export default function PengaturanTampilan() {
             secondaryColor={secondaryColor} setSecondaryColor={setSecondaryColor} secondaryPickerRef={secondaryPickerRef}
             thirdColor={thirdColor} setThirdColor={setThirdColor} thirdPickerRef={thirdPickerRef}
             handleColorTextChange={handleColorTextChange}
+            onSave={handleSaveTheme} isSaving={isSavingTheme}
           />
 
           <FooterModalSection 
@@ -280,6 +365,7 @@ export default function PengaturanTampilan() {
             teksLayanan={teksLayanan} setTeksLayanan={setTeksLayanan}
             teksDukungan={teksDukungan} setTeksDukungan={setTeksDukungan}
             openPreview={openPreview}
+            onSave={handleSaveFooter} isSaving={isSavingFooter}
           />
 
         </div>
@@ -302,14 +388,6 @@ export default function PengaturanTampilan() {
             >
               <RefreshCcw size={16} /> Batal / Reset
             </button>
-            <button 
-              onClick={handleSave} 
-              disabled={isSaving} 
-              className="w-full sm:w-auto px-8 py-2.5 rounded-xl text-sm font-bold text-white bg-primary hover:opacity-90 active:scale-95 transition-all shadow-md shadow-primary/20 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed"
-            >
-              {isSaving ? <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div> : <Save size={16} />}
-              {isSaving ? 'Menerapkan...' : 'Simpan Perubahan'}
-            </button>
           </div>
         </div>
       </div>
@@ -322,6 +400,7 @@ export default function PengaturanTampilan() {
         secondaryColor={secondaryColor}
         thirdColor={thirdColor}
         logo={logoPreview}
+        logoText={logoText}
         loginBg={loginBgPreview}
         landingBg={landingBgPreview}
         namaSekolah={namaSekolah}
