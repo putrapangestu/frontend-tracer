@@ -42,7 +42,7 @@ export default function LowonganDetail() {
   // FUNGSI UNTUK MENANGANI TAG HTML AGAR RAPI
   const renderHTML = (htmlString) => {
     if (!htmlString) return { __html: '' };
-    
+
     // Decode HTML jika data dari backend dikirim dalam bentuk entitas (&lt;p&gt; menjadi <p>)
     const txt = document.createElement("textarea");
     txt.innerHTML = htmlString;
@@ -133,16 +133,24 @@ export default function LowonganDetail() {
             <div className="bg-white rounded-md border border-slate-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] overflow-hidden group">
               <div
                 onClick={() => setShowPreviewModal(true)}
-                className="w-full h-55 md:h-70 bg-slate-50 flex items-center justify-center border-b border-slate-100 relative overflow-hidden cursor-pointer"
+                className="w-full h-60 md:h-96 bg-slate-950/20 flex items-center justify-center border-b border-slate-100 relative overflow-hidden cursor-pointer"
                 title="Klik untuk lihat poster penuh"
               >
+                {/* Blurred Background version of the image */}
+                <img
+                  src={fotoUrl}
+                  alt=""
+                  className="absolute inset-0 w-full h-full object-cover filter blur-xl opacity-40 scale-110 pointer-events-none"
+                  onError={(e) => { e.target.src = bannerDefault; }}
+                />
+                {/* Real contained image */}
                 <img
                   src={fotoUrl}
                   alt={job.judul}
-                  className="w-full h-full object-cover object-center transition-transform duration-700 group-hover:scale-105"
+                  className="relative z-10 max-h-full max-w-full object-contain transition-transform duration-700 group-hover:scale-102"
                   onError={(e) => { e.target.src = bannerDefault; }}
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent pointer-events-none"></div>
+                <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent pointer-events-none z-20"></div>
               </div>
 
               <div className="p-6 md:p-8 relative bg-white">
@@ -173,8 +181,8 @@ export default function LowonganDetail() {
                       onClick={handleToggleSave}
                       disabled={savingId === job.id}
                       className={`flex items-center justify-center w-12 h-12 rounded-full border-2 transition-all shrink-0 cursor-pointer ${job.is_saved
-                          ? 'bg-primary/10 border-primary/20 text-primary'
-                          : 'bg-white border-slate-200 text-slate-400 hover:text-primary hover:border-primary/30 hover:bg-slate-50'
+                        ? 'bg-primary/10 border-primary/20 text-primary'
+                        : 'bg-white border-slate-200 text-slate-400 hover:text-primary hover:border-primary/30 hover:bg-slate-50'
                         } ${savingId === job.id ? 'opacity-80 cursor-not-allowed' : ''}`}
                       title={job.is_saved ? "Hapus dari Tersimpan" : "Simpan Lowongan"}
                     >
@@ -209,25 +217,17 @@ export default function LowonganDetail() {
                     </span>
                   )}
                 </div>
-              </div>
-            </div>
-
-            {/* Kartu Deskripsi */}
-            <div className="bg-white rounded-md p-6 md:p-8 border border-slate-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
-              <div className="flex items-center gap-3 mb-6 pb-4 border-b border-slate-100">
-                <div className="p-2 bg-fourth rounded-xl text-primary">
-                  <FileText size={20} strokeWidth={2.5} />
+                <div className="flex items-center gap-3 py-8 mb-6 pb-4 border-b border-slate-100">
+                  <h2 className="text-lg font-black text-primary tracking-wide">Deskripsi Pekerjaan</h2>
                 </div>
-                <h2 className="text-xl font-black text-primary tracking-tight">Deskripsi Pekerjaan</h2>
-              </div>
-              
-              {/* PENERAPAN FUNGSI HTML & HAPUS whitespace-pre-line */}
-              <div 
-                className="prose prose-slate prose-sm sm:prose-base max-w-none text-primary/80 font-medium leading-relaxed" 
-                dangerouslySetInnerHTML={renderHTML(job.deskripsi)} 
-              />
-            </div>
 
+                {/* PENERAPAN FUNGSI HTML & HAPUS whitespace-pre-line */}
+                <div
+                  className="prose prose-slate prose-sm sm:prose-base max-w-none text-primary/80 font-medium leading-relaxed"
+                  dangerouslySetInnerHTML={renderHTML(job.deskripsi)}
+                />
+              </div>
+            </div>
           </div>
 
           {/* --- KONTEN KANAN (Sidebar Ringkasan) --- */}

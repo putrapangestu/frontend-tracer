@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Edit, Mail, Phone, Plus, X, Loader2, Check, Clock, Lock } from 'lucide-react';
+import { Edit, Mail, Phone, Plus, X, Loader2, Check, Clock, Lock, AlertCircle } from 'lucide-react';
 import { FaLinkedin, FaGithub, FaInstagram, FaFacebook, FaGlobe } from 'react-icons/fa';
 import Cropper from 'react-easy-crop';
 import { alumniApi } from '../../../api/alumni';
@@ -482,28 +482,55 @@ export default function ProfileSidebar({ profile, onRefresh, onShowSuccess, isVe
   return (
     <div className="lg:col-span-4 space-y-6">
 
+      {!isVerified && (
+        <div className="lg:hidden flex items-start gap-3 p-4 bg-red-50 border border-red-200 rounded-xl text-red-700 text-xs shadow-sm">
+          <AlertCircle size={16} className="shrink-0 mt-0.5" />
+          <div className="text-left">
+            <p className="font-bold mb-1">Fitur Profil Terbatas</p>
+            <p className="leading-relaxed font-medium">
+              Anda belum bisa melakukan pengeditan profil karena membutuhkan verifikasi akun atau pengisian kuesioner terlebih dahulu.
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Input File Tersembunyi */}
       <input type="file" ref={fileInputRef} className="hidden" onChange={handleFotoSelect} accept="image/*" />
       <input type="file" ref={sampulInputRef} className="hidden" onChange={handleSampulSelect} accept="image/png, image/jpeg, image/jpg" />
 
       {/* KOTAK 1: INFO PROFIL */}
-      <div className="bg-white rounded-md shadow-sm text-center border border-slate-100 overflow-hidden relative">
+      <div className="bg-white rounded-md shadow-sm text-center border border-slate-100 relative">
         {/* SAMPUL BACKGROUND */}
         <div className={`h-28 w-full relative group ${!sampulUrl ? 'bg-gradient-to-r from-pink-500 via-orange-400 to-slate-900' : 'bg-slate-200'}`}>
           {sampulUrl && (
             <img src={sampulUrl} className="w-full h-full object-cover" alt="Sampul Profil" />
           )}
           
-          <button
-            onClick={() => sampulInputRef.current?.click()}
-            disabled={savingSampul || !isVerified}
-            title={!isVerified ? 'Akun belum diverifikasi dan belum mengisi kuesioner' : 'Ubah Foto Sampul'}
-            className={`absolute top-4 right-4 p-2 rounded-full flex items-center justify-center text-white transition-colors shadow-sm disabled:opacity-50 ${
-              !isVerified ? 'bg-black/40 cursor-not-allowed' : 'bg-black/40 cursor-pointer hover:bg-black/60'
-            }`}
-          >
-            {savingSampul ? <Loader2 size={16} className="animate-spin" /> : (!isVerified ? <Lock size={16} /> : <Edit size={16} />)}
-          </button>
+          <div className="absolute top-4 right-4 group">
+            <button
+              onClick={() => sampulInputRef.current?.click()}
+              disabled={savingSampul || !isVerified}
+              className={`p-2 rounded-full flex items-center justify-center text-white transition-colors shadow-sm disabled:opacity-50 ${
+                !isVerified ? 'bg-black/40 cursor-not-allowed' : 'bg-black/40 cursor-pointer hover:bg-black/60'
+              }`}
+            >
+              {savingSampul ? (
+                <Loader2 size={16} className="animate-spin" />
+              ) : !isVerified ? (
+                <Lock size={16} />
+              ) : (
+                <Edit size={16} />
+              )}
+            </button>
+            {!isVerified && (
+              <div className="hidden group-hover:flex absolute mt-2 top-full items-start gap-2 p-3 text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg cursor-not-allowed whitespace-nowrap z-50 shadow-md">
+                <AlertCircle size={14} className="shrink-0 mt-0.5" />
+                <p className="leading-relaxed font-medium text-left">
+                  Membutuhkan verifikasi akun atau isi kuesioner terlebih dahulu.
+                </p>
+              </div>
+            )}
+          </div>
         </div>
 
         <div className="p-8 pt-0">
@@ -522,16 +549,31 @@ export default function ProfileSidebar({ profile, onRefresh, onShowSuccess, isVe
                 PENDING
               </span>
             )}
-            <button
-              onClick={() => fileInputRef.current?.click()}
-              disabled={savingFoto || !isVerified}
-              title={!isVerified ? 'Akun belum diverifikasi dan belum mengisi kuesioner' : ''}
-              className={`absolute bottom-0 right-0 w-8 h-8 rounded-full flex items-center justify-center text-white transition-colors border-2 border-white shadow-sm disabled:opacity-50 ${
-                !isVerified ? 'bg-slate-400 cursor-not-allowed' : 'bg-primary cursor-pointer hover:bg-primary/80'
-              }`}
-            >
-              {savingFoto ? <Loader2 size={14} className="animate-spin" /> : (!isVerified ? <Lock size={14} /> : <Edit size={14} />)}
-            </button>
+            <div className="absolute bottom-0 right-0 group">
+              <button
+                onClick={() => fileInputRef.current?.click()}
+                disabled={savingFoto || !isVerified}
+                className={`w-8 h-8 rounded-full flex items-center justify-center text-white transition-colors border-2 border-white shadow-sm disabled:opacity-50 ${
+                  !isVerified ? 'bg-slate-400 cursor-not-allowed' : 'bg-primary cursor-pointer hover:bg-primary/80'
+                }`}
+              >
+                {savingFoto ? (
+                  <Loader2 size={14} className="animate-spin" />
+                ) : !isVerified ? (
+                  <Lock size={14} />
+                ) : (
+                  <Edit size={14} />
+                )}
+              </button>
+              {!isVerified && (
+                <div className="hidden group-hover:flex absolute mt-2 left-1/2 -translate-x-1/2 items-start gap-2 p-3 text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg cursor-not-allowed whitespace-nowrap z-50 shadow-md">
+                  <AlertCircle size={14} className="shrink-0 mt-0.5" />
+                  <p className="leading-relaxed font-medium text-left">
+                    Membutuhkan verifikasi akun atau isi kuesioner terlebih dahulu.
+                  </p>
+                </div>
+              )}
+            </div>
           </div>
 
           <h2 className="text-xl font-black text-primary">{profile?.nama || '-'}</h2>
@@ -597,19 +639,28 @@ export default function ProfileSidebar({ profile, onRefresh, onShowSuccess, isVe
                 hasPending ? (
                   <></>
                 ) : (
-                  <button
-                    onClick={handleStartEdit}
-                    disabled={!isVerified}
-                    title={!isVerified ? 'Akun belum diverifikasi dan belum mengisi kuesioner' : ''}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                      !isVerified 
-                        ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
-                        : 'text-slate-500 hover:text-primary hover:bg-primary/10 cursor-pointer'
-                    }`}
-                  >
-                    {!isVerified ? <Lock size={14} /> : <Edit size={14} />} 
-                    {!isVerified ? 'Terkunci' : 'Edit'}
-                  </button>
+                  <div className="group relative">
+                    <button
+                      onClick={handleStartEdit}
+                      disabled={!isVerified}
+                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                        !isVerified 
+                          ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
+                          : 'text-slate-500 hover:text-primary hover:bg-primary/10 cursor-pointer'
+                      }`}
+                    >
+                      {!isVerified ? <Lock size={14} /> : <Edit size={14} />} 
+                      {!isVerified ? 'Terkunci' : 'Edit'}
+                    </button>
+                    {!isVerified && (
+                      <div className="hidden group-hover:flex absolute mt-2 right-0 top-full items-start gap-2 p-3 text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg cursor-not-allowed whitespace-nowrap z-50 shadow-md">
+                        <AlertCircle size={14} className="shrink-0 mt-0.5" />
+                        <p className="leading-relaxed font-medium text-left">
+                          Membutuhkan verifikasi akun atau isi kuesioner terlebih dahulu.
+                        </p>
+                      </div>
+                    )}
+                  </div>
                 )
               )}
             </div>

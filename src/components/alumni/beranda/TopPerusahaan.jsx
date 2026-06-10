@@ -102,15 +102,7 @@ export default function TopPerusahaan({
 
           {/* OVERLAY */}
           {locked && (
-            <div className="absolute inset-0 z-20 flex items-center justify-center">
-              <div className="bg-white/80 backdrop-blur-md p-8 rounded-[2.5rem] shadow-2xl border border-white text-center max-w-sm mx-4">
-                <p className="text-slate-900 font-black text-xl mb-2">Content Locked</p>
-                <p className="text-slate-500 text-sm mb-6">Verify your account and complete the survey to unlock full insights.</p>
-                <button className="w-full py-4 bg-slate-900 text-white rounded-2xl font-bold text-sm hover:bg-slate-800 transition-all active:scale-95">
-                  Unlock Statistics
-                </button>
-              </div>
-            </div>
+            <LockOverlay message="Verifikasi & isi kuesioner untuk akses" />
           )}
         </div>
       </div>

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, X, AlertCircle, Users } from 'lucide-react';
+import { Search, X, AlertCircle, Users, Info } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 
@@ -67,7 +67,7 @@ export default function Alumni() {
       try {
         const res = await alumniApi.getAlumniDirectoryFilters();
         const data = res.data.data;
-        
+
         const formattedTahun = (data.tahun || [])
           .map(String)
           .sort((a, b) => b - a);
@@ -93,8 +93,6 @@ export default function Alumni() {
 
       const params = { page, per_page: 12 };
       if (searchQuery.trim()) params.search = searchQuery.trim();
-      
-      // Tidak mengirim param tahun ke backend karena backend tidak support filter angkatan
       if (selectedStatus && selectedStatus !== 'Semua Status') params.status = selectedStatus;
       if (selectedUniv && selectedUniv !== 'Semua Universitas') params.universitas = selectedUniv;
 
@@ -103,8 +101,6 @@ export default function Alumni() {
 
       if (responseData?.data) {
         let items = responseData.data;
-
-        // Client-side filter by angkatan (sebagai fallback jika backend tidak mendukung)
         if (hasAngkatanFilter) {
           items = items.filter(a => String(a.angkatan) === String(selectedTahun));
         }
@@ -150,22 +146,24 @@ export default function Alumni() {
     fetchStatuses(ids);
   }, [alumniData, fetchStatuses, registerAlumniIds]);
 
-  // Lock scroll when image modal is open
   useEffect(() => {
     document.body.style.overflow = selectedImage ? 'hidden' : 'unset';
     return () => { document.body.style.overflow = 'unset'; };
   }, [selectedImage]);
 
-  // Search handler
   const handleSearch = (e) => {
     e.preventDefault();
     setCurrentPage(1);
     fetchAlumni(1);
   };
 
-  // PERUBAHAN: Opsi default diubah jadi 'Semua Angkatan'
   const tahunOptions = ['Semua Angkatan', ...filterOptions.tahun];
-  const statusOptions = ['Semua Status', ...filterOptions.status];
+  // Pastikan opsi 'Siswa Aktif' selalu tersedia di frontend (menghindari delay cache backend)
+  const statusOptions = [
+    'Semua Status',
+    ...filterOptions.status.filter(s => s !== 'Siswa Aktif'),
+    'Siswa Aktif'
+  ];
   const univOptions = ['Semua Universitas', ...filterOptions.universitas];
 
   return (
@@ -173,20 +171,20 @@ export default function Alumni() {
       {/* --- HEADER SECTION DENGAN BACKGROUND GELAP (KONSISTEN DENGAN BERANDA) --- */}
       <section className=" relative pt-20 pb-20 lg:pb-8 w-full z-30 bg-primary rounded-b-[2.5rem]">
         <div className=" relative z-10 max-w-7xl mx-auto px-6 lg:px-12 flex flex-col md:flex-row justify-between items-center md:items-center gap-8">
-          
+
           <div className="max-w-2xl">
             <h1 className="text-3xl mt-5 md:mt-0 md:text-5xl font-black text-white tracking-tight mb-4 capitalize">
               Direktori Alumni
             </h1>
             <p className="text-white/80 text-sm md:text-base font-medium leading-relaxed">
-              Portal ini dirancang untuk memantau progres karir Anda, menemukan peluang eksklusif, 
+              Portal ini dirancang untuk memantau progres karir Anda, menemukan peluang eksklusif,
               dan menjaga silaturahmi dengan almamater tercinta.
             </p>
           </div>
 
           {/* Elemen Dekoratif Kanan */}
           <div className="hidden lg:flex items-center justify-center opacity-80">
-            <img src={AlumniImg} alt="alumni" className='w-70'/>
+            <img src={AlumniImg} alt="alumni" className='w-70' />
           </div>
 
         </div>
@@ -195,13 +193,10 @@ export default function Alumni() {
       {/* --- FLOATING FILTER & SEARCH SECTION --- */}
       <section className="relative z-40 max-w-7xl mx-auto px-6 lg:px-12 -mt-10 mb-8">
         <div className="bg-white p-4 md:px-4 md:pt-4 md:pb-7 rounded-md shadow-xl border border-slate-100">
-          
-          {/* SEARCH & FILTER FORM - Dibuat sejajar mengikuti referensi Lowongan */}
-          <div className="flex flex-col lg:flex-row lg:items-center gap-3 w-full">
 
-            {/* FORM PENCARIAN - Menggunakan flex-1 agar mengambil sisa ruang */}
-            <form 
-              onSubmit={handleSearch} 
+          <div className="flex flex-col lg:flex-row lg:items-center gap-3 w-full">
+            <form
+              onSubmit={handleSearch}
               className="flex h-11.75 w-full lg:flex-1 border-2 border-gray-100 rounded-xl bg-white overflow-hidden transition-all focus-within:border-gray-200"
             >
               <div className="relative flex-1 flex items-center">
@@ -214,8 +209,8 @@ export default function Alumni() {
                   className="w-full h-full pl-10 pr-4 bg-transparent text-sm text-slate-700 placeholder:text-gray-400 focus:outline-none"
                 />
               </div>
-              <button 
-                type="submit" 
+              <button
+                type="submit"
                 className="bg-primary text-white px-6 md:px-8 h-full font-bold text-sm hover:bg-primary/80 transition-colors cursor-pointer border-l-2 border-gray-100"
               >
                 Cari
@@ -225,19 +220,19 @@ export default function Alumni() {
             {/* DROPDOWN FILTERS - Tetap sejajar di kanan */}
             <div className="flex flex-wrap lg:flex-nowrap gap-3 mt-3 lg:mt-0 w-full lg:w-auto shrink-0">
               <div className="w-[calc(50%-6px)] lg:w-40 relative z-60">
-                <SmoothDropdown 
-                  options={tahunOptions} 
-                  value={selectedTahun} 
-                  onSelect={(val) => setSelectedTahun(val === 'Semua Angkatan' ? '' : val)} 
-                  placeholder="Tahun Angkatan" 
+                <SmoothDropdown
+                  options={tahunOptions}
+                  value={selectedTahun}
+                  onSelect={(val) => setSelectedTahun(val === 'Semua Angkatan' ? '' : val)}
+                  placeholder="Tahun Angkatan"
                 />
               </div>
               <div className="w-[calc(50%-6px)] lg:w-44 relative z-50">
-                <SmoothDropdown 
-                  options={statusOptions} 
-                  value={selectedStatus} 
-                  onSelect={(val) => setSelectedStatus(val === 'Semua Status' ? '' : val)} 
-                  placeholder="Status Pekerjaan" 
+                <SmoothDropdown
+                  options={statusOptions}
+                  value={selectedStatus}
+                  onSelect={(val) => setSelectedStatus(val === 'Semua Status' ? '' : val)}
+                  placeholder="Status Pekerjaan"
                 />
               </div>
             </div>
@@ -249,6 +244,14 @@ export default function Alumni() {
 
       {/* --- MAIN CONTENT (CARD AREA) --- */}
       <main className="flex-1 w-full max-w-7xl mx-auto px-6 lg:px-12 relative z-20 flex flex-col pb-12">
+        {selectedStatus === 'Siswa Aktif' && (
+          <div className="mb-6 bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-start gap-3 text-amber-800 shadow-sm animate-in fade-in slide-in-from-top-2 duration-300">
+            <Info className="text-amber-500 shrink-0 mt-0.5" size={20} />
+            <div className="text-sm font-medium">
+              Informasi: Daftar di bawah ini menampilkan siswa yang masih aktif belajar/sekolah dan belum lulus.
+            </div>
+          </div>
+        )}
         {loading ? (
           <AlumniSkeleton />
         ) : error ? (
@@ -283,41 +286,41 @@ export default function Alumni() {
                 if (status === 'blocked_by_them') return null;
 
                 return (
-                <AlumniProfileCard 
-                  key={alumniId || alumni.id} 
-                  alumni={alumni}
-                  isSelfProfile={isSelf} 
-                  onClick={() => navigate(`/alumni/daftar-alumni/${alumniId || alumni.id}`, { state: { alumni } })}
-                  onImageClick={(src) => setSelectedImage(src)}
-                  connectionBadgeSlot={(
-                    <Connection
-                      alumniId={alumniId}
-                      isSelf={isSelf}
-                      statusEntry={statusMap[String(alumniId)]}
-                      isLoading={loadingStatusMap[String(alumniId)]}
-                      compact
-                      mode="badge"
-                      className=""
-                    />
-                  )}
-                  connectionSlot={(
-                    <Connection
-                      alumniId={alumniId}
-                      isSelf={isSelf}
-                      statusEntry={statusMap[String(alumniId)]}
-                      isLoading={loadingStatusMap[String(alumniId)]}
-                      isActionLoading={actionLoadingMap[String(alumniId)]}
-                      onConnect={sendRequest}
-                      onAccept={acceptRequest}
-                      onReject={rejectRequest}
-                      onRemove={removeOrCancel}
-                      onBlock={block}
-                      onUnblock={unblock}
-                      compact
-                      mode="actions"
-                    />
-                  )}
-                />
+                  <AlumniProfileCard
+                    key={alumniId || alumni.id}
+                    alumni={alumni}
+                    isSelfProfile={isSelf}
+                    onClick={() => navigate(`/alumni/daftar-alumni/${alumniId || alumni.id}`, { state: { alumni } })}
+                    onImageClick={(src) => setSelectedImage(src)}
+                    connectionBadgeSlot={(
+                      <Connection
+                        alumniId={alumniId}
+                        isSelf={isSelf}
+                        statusEntry={statusMap[String(alumniId)]}
+                        isLoading={loadingStatusMap[String(alumniId)]}
+                        compact
+                        mode="badge"
+                        className=""
+                      />
+                    )}
+                    connectionSlot={(
+                      <Connection
+                        alumniId={alumniId}
+                        isSelf={isSelf}
+                        statusEntry={statusMap[String(alumniId)]}
+                        isLoading={loadingStatusMap[String(alumniId)]}
+                        isActionLoading={actionLoadingMap[String(alumniId)]}
+                        onConnect={sendRequest}
+                        onAccept={acceptRequest}
+                        onReject={rejectRequest}
+                        onRemove={removeOrCancel}
+                        onBlock={block}
+                        onUnblock={unblock}
+                        compact
+                        mode="actions"
+                      />
+                    )}
+                  />
                 );
               })}
             </div>

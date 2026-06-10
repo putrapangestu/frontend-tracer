@@ -246,11 +246,11 @@ export default function GlobalNavbar({ variant = 'landing', activeSection, setAc
                   return (
                     <div key={i} className="group relative flex items-center gap-1.5 text-sm font-medium text-slate-400 cursor-not-allowed whitespace-nowrap">
                       {item.name} <Lock size={12} className="opacity-60" />
-                      <div className="hidden group-hover:block absolute top-full mt-2 w-64 bg-slate-800 text-white text-xs p-3 rounded-lg shadow-lg z-10 whitespace-normal">
-                        <div className="flex items-start gap-2">
-                          <AlertCircle size={14} className="shrink-0 mt-0.5" />
-                          <p>Membutuhkan verifikasi akun atau Isi kuesioner terlebih dahulu</p>
-                        </div>
+                      <div className=" hidden group-hover:flex absolute mt-2 top-full items-start gap-2 p-3 text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg cursor-not-allowed whitespace-nowrap">
+                        <AlertCircle size={14} className="shrink-0 mt-0.5" />
+                        <p className="leading-relaxed">
+                          Membutuhkan verifikasi akun atau isi kuesioner terlebih dahulu.
+                        </p>
                       </div>
                     </div>
                   );
@@ -284,12 +284,12 @@ export default function GlobalNavbar({ variant = 'landing', activeSection, setAc
                   <>
                     {chatIsLocked ? (
                       <div className={`relative group p-2 rounded-lg transition-all cursor-not-allowed ${iconAction}`}>
-                        <MessageSquareOff size={20} strokeWidth={1.5} className='opacity-50'/>
-                        <div className="hidden group-hover:block absolute top-full mt-2 w-64 bg-slate-800 text-white text-xs p-3 rounded-lg shadow-lg z-10 whitespace-normal">
-                          <div className="flex items-start gap-2">
-                            <AlertCircle size={14} className="shrink-0 mt-0.5" />
-                            <p>Membutuhkan verifikasi akun atau Isi kuesioner terlebih dahulu</p>
-                          </div>
+                        <MessageSquareOff size={20} strokeWidth={1.5} className='opacity-50' />
+                        <div className="hidden group-hover:flex absolute mt-2 top-full right-0 items-start gap-2 p-3 text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg cursor-not-allowed whitespace-nowrap z-50 shadow-md">
+                          <AlertCircle size={14} className="shrink-0 mt-0.5" />
+                          <p className="leading-relaxed">
+                            Membutuhkan verifikasi akun atau isi kuesioner terlebih dahulu.
+                          </p>
                         </div>
                       </div>
                     ) : (

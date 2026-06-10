@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Briefcase, Plus, X, Loader2, Save, Clock, Lock } from 'lucide-react';
+import { Briefcase, Plus, X, Loader2, Save, Clock, Lock, AlertCircle } from 'lucide-react';
 import { alumniApi } from '../../../api/alumni';
 import { masterDataApi } from '../../../api/masterData';
 import SmoothDropdown from '../../admin/SmoothDropdown';
@@ -616,10 +616,19 @@ export default function TabStatusKarier({ profile, onRefresh, onShowSuccess, isV
               {!isVerified ? <Lock size={14} /> : hasPendingCareer ? <Clock size={14} /> : <Plus size={14} />}
               <span className='hidden md:block'>{!isVerified ? 'Terkunci' : hasPendingCareer ? 'Menunggu Approval' : 'Tambahkan status baru'}</span>
             </button>
-            <div className={`${!isVerified ? 'invisible absolute' : 'hidden'} bottom-full left-1/2 mb-2 w-max -translate-x-1/2 rounded bg-gray-800 px-3 py-2 text-xs text-white opacity-0 transition-all duration-300 group-hover:visible group-hover:opacity-100 z-10`}>
-              Anda harus mengisi tanggal selesai terlebih dahulu!
-              <div className="absolute left-1/2 top-full -translate-x-1/2 border-[6px] border-transparent border-t-gray-800"></div>
-            </div>
+            {isVerified ? (
+              <div className="hidden group-hover:block absolute bottom-full left-1/2 mb-2 w-max -translate-x-1/2 rounded bg-gray-800 px-3 py-2 text-xs text-white z-10">
+                Anda harus mengisi tanggal selesai terlebih dahulu!
+                <div className="absolute left-1/2 top-full -translate-x-1/2 border-[6px] border-transparent border-t-gray-800"></div>
+              </div>
+            ) : (
+              <div className="hidden group-hover:flex absolute mt-2 top-full right-0 items-start gap-2 p-3 text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg cursor-not-allowed whitespace-nowrap z-50 shadow-md">
+                <AlertCircle size={14} className="shrink-0 mt-0.5" />
+                <p className="leading-relaxed font-medium text-left">
+                  Membutuhkan verifikasi akun atau isi kuesioner terlebih dahulu.
+                </p>
+              </div>
+            )}
           </div>
         )}
       </div>

@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Briefcase, Building2, ArrowRight, GraduationCap, Rocket, LineChart } from 'lucide-react';
+import { Briefcase, Building2, ArrowRight, GraduationCap, Rocket, LineChart, BookOpen } from 'lucide-react';
 import { STORAGE_BASE_URL } from '../../api/axios';
 
 // --- Helper to build image URL ---
@@ -13,6 +13,7 @@ function getImageUrl(path) {
 // --- Helper untuk ikon status ---
 const getStatusIcon = (status) => {
   switch (status) {
+    case 'Siswa Aktif': return <BookOpen size={16} className="text-amber-500 shrink-0 mt-0.5" />;
     case 'Kuliah': return <GraduationCap size={16} className="text-primary/50 shrink-0 mt-0.5" />;
     case 'Wirausaha': return <Rocket size={16} className="text-primary/50 shrink-0 mt-0.5" />;
     case 'Mencari Pekerjaan':
@@ -90,7 +91,7 @@ export default function AlumniProfileCard({ alumni, onClick, onImageClick, conne
           </div>
           <div className="flex items-start gap-3 text-primary/80">
             {getStatusIcon(alumni.status)}
-            <p className="text-sm font-semibold line-clamp-2">{alumni.status || '-'}</p>
+            <p className={`text-sm font-semibold line-clamp-2 ${alumni.status === 'Siswa Aktif' ? 'text-amber-600 font-bold' : ''}`}>{alumni.status || '-'}</p>
           </div>
         </div>
 

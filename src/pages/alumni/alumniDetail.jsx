@@ -9,7 +9,7 @@ import {
   Loader2,
   Camera
 } from 'lucide-react';
-import { FaLinkedin, FaGithub, FaFacebook, FaGlobe, FaInstagram } from 'react-icons/fa';
+import { FaLinkedin, FaGithub, FaFacebook, FaGlobe, FaInstagram, FaTiktok, FaYoutube } from 'react-icons/fa';
 import { useAuth } from '../../context/AuthContext';
 import PublicProfileBar, { generateCvPdf } from '../../components/alumni/PublicProfileBar';
 import { useThemeSettings } from '../../context/ThemeContext';
@@ -159,7 +159,11 @@ export default function AlumniDetail() {
   }
 
   if (currentCareer) {
-    currentPeriod = `${currentCareer.tahun_mulai || '-'} - ${currentCareer.tahun_selesai || 'Sekarang'}`;
+    if (currentCareer.tahun_mulai) {
+      currentPeriod = `${currentCareer.tahun_mulai} - ${currentCareer.tahun_selesai || 'Sekarang'}`;
+    } else {
+      currentPeriod = currentCareer.tahun_selesai || 'Sekarang';
+    }
     if (currentCareer.pekerjaan) {
       currentRole = currentCareer.pekerjaan.posisi;
       currentCompany = currentCareer.pekerjaan.perusahaan?.nama || '-';
@@ -183,6 +187,8 @@ export default function AlumniDetail() {
     { url: alumni.instagram, icon: <FaInstagram size={16} />, text: 'text-pink-600' },
     { url: alumni.github, icon: <FaGithub size={16} />, text: 'text-black' },
     { url: alumni.facebook, icon: <FaFacebook size={16} />, text: 'text-[#1877F2]' },
+    { url: alumni.tiktok, icon: <FaTiktok size={16} />, text: 'text-black' },
+    { url: alumni.youtube, icon: <FaYoutube size={16} />, text: 'text-[#FF0000]' },
     { url: alumni.website, icon: <FaGlobe size={16} />, text: 'text-[#1877F2]' },
   ].filter(s => s.url);
 
@@ -274,7 +280,7 @@ export default function AlumniDetail() {
           <div className="flex flex-col lg:flex-row gap-3 sm:gap-4 lg:gap-8 items-center lg:items-start w-full lg:w-auto">
             {/* Photo */}
             <MotionDiv initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="shrink-0 relative z-10">
-              <div className="w-50 h-50 lg:w-66 lg:h-66 lg:rounded-[60px] rounded-[30px] border-[4px] lg:border-[6px] border-white overflow-hidden bg-slate-100 shadow-md">
+              <div className="w-50 h-50 lg:w-60 lg:h-60 lg:rounded-[60px] rounded-[30px] border-[4px] lg:border-[6px] border-white overflow-hidden bg-slate-100 shadow-md">
                 {imageSrc ? (
                   <img src={imageSrc} alt={alumni.nama} className="w-full h-full object-cover" />
                 ) : (
@@ -287,15 +293,12 @@ export default function AlumniDetail() {
 
             {/* Mobile Info (Below photo) - Hidden on lg+ */}
             <div className="flex-1 min-w-0 lg:hidden flex flex-col items-center text-center pb-2 px-4">
-              <h1 className="text-2xl font-bold text-slate-900 tracking-tight mb-1">
+              <h1 className="text-xl font-bold text-slate-900 tracking-tight mb-1">
                 {alumni.nama}
               </h1>
               <div className="flex items-center justify-center gap-2 mb-4">
-                {
-                  currentCareer?.pekerjaan ? <BriefcaseBusiness size={22} className='text-slate-900 shrink-0 mt-0.5' /> : <GraduationCap size={22} className='text-slate-900 shrink-0 mt-0.5' />
-                }
-                <p className="line-clamp-2 text-slate-900 tracking-tight leading-tight">
-                  {currentCareer?.pekerjaan ? `Bekerja sebagai ${currentRole}` : (currentRole || 'Alumni')}
+                <p className="line-clamp-2 text-xs text-slate-900 tracking-tight leading-tight">
+                  {currentCareer?.pekerjaan ? `Bekerja sebagai ${currentRole}` : (currentRole || 'Siswa Aktif')}
                   {currentCompany && currentCompany !== '-' ? ` di ${currentCompany}` : ''}
                 </p>
               </div>
@@ -316,17 +319,17 @@ export default function AlumniDetail() {
             <div className="flex-1 min-w-0 w-full">
               {/* Desktop Info - Hidden on mobile/tablet */}
               <div className="hidden lg:block">
-                <h1 className="text-2xl lg:text-3xl font-black text-slate-900 tracking-tight mb-2">
+                <h1 className="text-xl lg:text-2xl font-black text-slate-900 tracking-tight mb-2">
                   {alumni.nama}
                 </h1>
 
                 <div className="flex items-center gap-2 mb-4">
                   {
-                    currentCareer?.pekerjaan ? <BriefcaseBusiness size={22} className='text-slate-900' /> : <GraduationCap size={22} className='text-slate-900' />
+                    currentCareer?.pekerjaan ? <BriefcaseBusiness size={15} className='text-slate-900' /> : <GraduationCap size={15} className='text-slate-900' />
                   }
 
-                  <span className="text-base lg:text-base text-slate-900 tracking-tight leading-tight">
-                    {currentCareer?.pekerjaan ? `Bekerja sebagai ${currentRole}` : (currentRole || 'Alumni')}
+                  <span className="text-xs lg:text-sm text-slate-900 tracking-tight leading-tight">
+                    {currentCareer?.pekerjaan ? `Bekerja sebagai ${currentRole}` : (currentRole || 'Siswa Aktif')}
                     {currentCompany && currentCompany !== '-' ? ` di ${currentCompany}` : ''}
                   </span>
                 </div>
@@ -367,21 +370,21 @@ export default function AlumniDetail() {
               </div>
 
               {/* Stats */}
-              <div className="grid grid-cols-3 lg:flex gap-4 lg:gap-8 text-center mt-2 w-full lg:w-auto bg-slate-50 lg:bg-transparent rounded-2xl lg:rounded-none p-4 lg:p-0 border lg:border-none border-slate-100">
-                <div>
+              <div className="grid grid-cols-3 lg:flex gap-4 lg:gap-8 text-center mt-2 w-full lg:w-auto bg-slate-50 lg:bg-transparent rounded-2xl lg:rounded-none p-4 lg:p-0 border lg:border-none border-slate-100 min-w-0">
+                <div className="shrink-0">
                   <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Koneksi</p>
-                  <p className="text-xl lg:text-3xl font-black text-slate-900 leading-none">{connectionCount}</p>
+                  <p className="text-base lg:text-sm font-black text-slate-900 leading-none">{connectionCount}</p>
                 </div>
                 {alumni.jurusan?.nama && (
-                  <div className="border-l border-slate-200 lg:border-none">
+                  <div className="border-l border-slate-200 lg:border-none min-w-0 max-w-[120px] sm:max-w-[200px] lg:max-w-[250px] xl:max-w-[360px]" title={alumni.jurusan.nama}>
                     <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Jurusan</p>
-                    <p className="text-xl lg:text-3xl font-black text-slate-900 leading-none uppercase truncate px-2">{alumni.jurusan.nama}</p>
+                    <p className="text-base lg:text-sm font-black text-slate-900 leading-none uppercase truncate px-2">{alumni.jurusan.nama}</p>
                   </div>
                 )}
                 {alumni.tahun_masuk && (
-                  <div className="border-l border-slate-200 lg:border-none">
+                  <div className="border-l border-slate-200 lg:border-none shrink-0">
                     <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Angkatan</p>
-                    <p className="text-xl lg:text-3xl font-black text-slate-900 leading-none">{alumni.tahun_masuk}</p>
+                    <p className="text-base lg:text-sm font-black text-slate-900 leading-none">{alumni.tahun_masuk}</p>
                   </div>
                 )}
               </div>
@@ -496,7 +499,12 @@ export default function AlumniDetail() {
               {riwayat.map((item, idx) => {
                 let title = item.status?.nama || '-';
                 let subtitle = '';
-                const periode = `${item.tahun_mulai || '-'} - ${item.tahun_selesai || 'Sekarang'}`;
+                let periode = '';
+                if (item.tahun_mulai) {
+                  periode = `${item.tahun_mulai} - ${item.tahun_selesai || 'Sekarang'}`;
+                } else {
+                  periode = item.tahun_selesai || 'Sekarang';
+                }
                 const isLast = idx === riwayat.length - 1;
 
                 if (item.pekerjaan) {

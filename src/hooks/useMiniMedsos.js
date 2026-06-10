@@ -26,7 +26,8 @@ export function useMiniMedsos() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
-  const [activeFilter, setActiveFilter] = useState('all'); // 'all' = trending (default) | 'connections'
+  const [activeScope, setActiveScope] = useState('all'); // 'all' | 'connections'
+  const [activeSort, setActiveSort] = useState('latest'); // 'latest' | 'popular'
   const [pagination, setPagination] = useState({
     currentPage: 1,
     lastPage: 1,
@@ -60,15 +61,16 @@ export function useMiniMedsos() {
   /**
    * Fetch the feed (page 1).
    * @param {number} perPage
-   * @param {string|null} filter - 'connections' | 'all' | null (default: semua, urut terbaru)
+   * @param {string} scope - 'all' | 'connections'
+   * @param {string} sort - 'latest' | 'popular'
    */
-  const fetchFeed = useCallback(async (perPage = 10, filter = null) => {
+  const fetchFeed = useCallback(async (perPage = 10, scope = 'all', sort = 'latest') => {
     setLoading(true);
     setError(null);
-    setActiveFilter(filter);
+    setActiveScope(scope);
+    setActiveSort(sort);
     try {
-      const params = { per_page: perPage };
-      if (filter) params.filter = filter;
+      const params = { per_page: perPage, scope, sort };
 
       const response = await alumniApi.getPostFeed(params);
       const payload = getPayload(response);
@@ -101,8 +103,7 @@ export function useMiniMedsos() {
     setLoadingMore(true);
     try {
       const nextPage = pagination.currentPage + 1;
-      const params = { per_page: perPage, page: nextPage };
-      if (activeFilter) params.filter = activeFilter;
+      const params = { per_page: perPage, page: nextPage, scope: activeScope, sort: activeSort };
 
       const response = await alumniApi.getPostFeed(params);
       const payload = getPayload(response);
@@ -122,7 +123,7 @@ export function useMiniMedsos() {
     } finally {
       if (mountedRef.current) setLoadingMore(false);
     }
-  }, [pagination, activeFilter]);
+  }, [pagination, activeScope, activeSort]);
 
   // =====================
   // CREATE POST
@@ -439,7 +440,8 @@ export function useMiniMedsos() {
     loadingMore,
     submitting,
     error,
-    activeFilter,
+    activeScope,
+    activeSort,
     pagination,
     commentsByPost,
     commentsLoading,
@@ -461,7 +463,7 @@ export function useMiniMedsos() {
     reportPost,
     setError,
   }), [
-    posts, loading, loadingMore, submitting, error, activeFilter, pagination,
+    posts, loading, loadingMore, submitting, error, activeScope, activeSort, pagination,
     commentsByPost, commentsLoading, commentsPagination, actionLoading,
     fetchFeed, loadMorePosts, createPost, deletePost, toggleLike,
     fetchComments, addComment, deleteComment, reportPost,
