@@ -15,7 +15,8 @@ import {
   ChevronRight,
   Loader2,
   Megaphone,
-  UserCheck
+  UserCheck,
+  UserPlus
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -39,6 +40,8 @@ const getNotificationStyle = (type) => {
       return { icon: Megaphone, bg: 'bg-orange-50', text: 'text-orange-600' };
     case 'profile_update':
       return { icon: UserCheck, bg: 'bg-teal-50', text: 'text-teal-600' };
+    case 'connection':
+      return { icon: UserPlus, bg: 'bg-indigo-50', text: 'text-indigo-600' };
     case 'rejected':
       return { icon: XCircle, bg: 'bg-red-50', text: 'text-red-600' };
     case 'banned':
@@ -311,8 +314,14 @@ export default function Notifikasi() {
                               navigate(`/alumni/kuesioner/${notif.data.kuesioner_id}`);
                             } else if (notif.type === 'lowongan' && notif.data?.lowongan_id) {
                               navigate(`/alumni/lowongan/${notif.data.lowongan_id}`);
-                            } else if (notif.type === 'profile_update' || notif.type === 'career_status') {
+                            } else if (notif.type === 'profile_update' || notif.type === 'career_status' || notif.type === 'verification') {
                               navigate('/alumni/profile');
+                            } else if (notif.type === 'connection') {
+                              if (notif.title === 'Permintaan Koneksi Baru' || notif.message.includes('terhubung dengan Anda') || notif.message.includes('permintaan koneksi')) {
+                                navigate('/alumni/connections?tab=pending');
+                              } else {
+                                navigate('/alumni/connections?tab=my');
+                              }
                             }
                           }}
                           className={`group relative flex items-start gap-4 p-4 md:p-5 rounded-2xl cursor-pointer transition-all duration-300 border ${!notif.is_read

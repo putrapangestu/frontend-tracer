@@ -48,6 +48,7 @@ const fallbackJobs = [
 ];
 
 export default function CareerSection({ jobList }) {
+  
   const { theme } = useThemeSettings();
   const navigate = useNavigate(); // <-- Inisialisasi
   const { user } = useAuth();     // <-- Inisialisasi
@@ -147,9 +148,7 @@ export default function CareerSection({ jobList }) {
                   </p>
                 </div>
 
-                <p className="text-sm text-primary/80 leading-relaxed mb-6 line-clamp-2">
-                  {job.desc}
-                </p>
+                <p className="text-sm text-primary/80 leading-relaxed mb-6 line-clamp-2" dangerouslySetInnerHTML={{ __html: job.desc }} />
 
                 {/* Footer Card */}
                 <div className="mt-auto pt-4 border-t border-fourth flex items-center justify-between">
@@ -157,9 +156,6 @@ export default function CareerSection({ jobList }) {
                     <MapPin size={16} />
                     <span className="text-xs font-bold">{job.loc}</span>
                   </div>
-                  {/* <button className="w-8 h-8 rounded-full bg-fourth text-primary flex items-center justify-center group-hover:bg-primary group-hover:text-white transition-all cursor-pointer">
-                    <MoveUpRight size={15} />
-                  </button> */}
                 </div>
               </div>
             </motion.div>

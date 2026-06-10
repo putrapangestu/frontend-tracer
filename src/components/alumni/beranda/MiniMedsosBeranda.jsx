@@ -77,7 +77,7 @@ function CommentItem({ comment, onReplyClick, onDelete, isOwnComment, isPostOwne
     <div className="flex items-start gap-3 w-full">
       <Avatar url={avatarUrl} name={authorName} size="w-9 h-9" textSize="text-xs" onClick={() => onAuthorClick?.(author.id_alumni)} />
       <div className="flex-1 min-w-0">
-         <div className="bg-slate-50/80 border border-slate-100 rounded-xl px-4 py-3 w-full">
+        <div className="bg-slate-50/80 border border-slate-100 rounded-xl px-4 py-3 w-full">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2 min-w-0">
               <p className="text-xs font-black text-slate-800 truncate cursor-pointer hover:text-primary transition-colors" onClick={() => onAuthorClick?.(author.id_alumni)}>{authorName}</p>
@@ -111,13 +111,13 @@ function CommentItem({ comment, onReplyClick, onDelete, isOwnComment, isPostOwne
 
 function AddCommentRow({ avatarUrl, displayName, placeholder = "Tambahkan komentar...", value, onChange, onSubmit, submitting }) {
   // PERBAIKAN BUG: Tambahkan kondisi !submitting agar Enter tidak bisa diklik berkali-kali saat proses kirim
-  const handleKeyDown = (e) => { 
-    if (e.key === "Enter" && !e.shiftKey && value.trim() && !submitting) { 
-      e.preventDefault(); 
-      onSubmit(); 
-    } 
+  const handleKeyDown = (e) => {
+    if (e.key === "Enter" && !e.shiftKey && value.trim() && !submitting) {
+      e.preventDefault();
+      onSubmit();
+    }
   };
-  
+
   return (
     <div className="w-full flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-2.5">
       <Avatar url={avatarUrl} name={displayName} size="w-8 h-8" textSize="text-xs" />
@@ -136,7 +136,7 @@ function AddCommentRow({ avatarUrl, displayName, placeholder = "Tambahkan koment
 function PostImages({ images }) {
   const validImages = Array.isArray(images) ? images : [];
   if (validImages.length === 0) return null;
-  
+
   const count = validImages.length;
 
   const getSrc = (img) => {
@@ -157,7 +157,7 @@ function PostImages({ images }) {
     <div className={`grid gap-0.5 overflow-hidden w-full ${count === 2 ? "grid-cols-2" : count === 3 ? "grid-cols-2" : "grid-cols-2"}`}>
       {validImages.slice(0, 4).map((img, i) => (
         <div key={img.id_post_image || img.id || i} className={`relative ${count === 3 && i === 0 ? "row-span-2" : ""} bg-slate-50`}>
-          <img src={getSrc(img)} alt={`Postingan ${i+1}`} className="w-full h-full min-h-[150px] max-h-60 object-cover" onError={(e) => e.target.style.display = 'none'} />
+          <img src={getSrc(img)} alt={`Postingan ${i + 1}`} className="w-full h-full min-h-[150px] max-h-60 object-cover" onError={(e) => e.target.style.display = 'none'} />
           {i === 3 && count > 4 && (
             <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
               <span className="text-white text-2xl font-black">+{count - 4}</span>
@@ -238,18 +238,21 @@ export default function MiniMedsosBeranda() {
   const [commentDraftByPostId, setCommentDraftByPostId] = useState({});
   const [replyTargetByPostId, setReplyTargetByPostId] = useState({});
   const [openRepliesByCommentId, setOpenRepliesByCommentId] = useState({});
-  
+
   const [postSearchQuery, setPostSearchQuery] = useState("");
   const [appliedSearch, setAppliedSearch] = useState("");
-  const [feedFilter, setFeedFilter] = useState('all'); 
-  
+  const [feedScope, setFeedScope] = useState('all');
+  const [feedSort, setFeedSort] = useState('latest');
+
   const [postModalOpen, setPostModalOpen] = useState(false);
 
   const handleNavigateToProfile = useCallback((alumniId) => {
     if (alumniId) navigate(`/alumni/daftar-alumni/${alumniId}`);
   }, [navigate]);
 
-  useEffect(() => { medsos.fetchFeed(10, feedFilter); }, [feedFilter]);
+  useEffect(() => {
+    medsos.fetchFeed(10, feedScope, feedSort);
+  }, [feedScope, feedSort]);
 
   const toggleComments = useCallback((postId) => {
     setOpenCommentsById((prev) => {
@@ -273,8 +276,8 @@ export default function MiniMedsosBeranda() {
       await medsos.addComment(postId, content, parentId);
       setCommentDraftByPostId((prev) => ({ ...prev, [postId]: "" }));
       setReplyTargetByPostId((prev) => ({ ...prev, [postId]: null }));
-      if (parentId) medsos.fetchComments(postId); 
-    } catch {}
+      if (parentId) medsos.fetchComments(postId);
+    } catch { }
   }, [commentDraftByPostId, replyTargetByPostId, medsos]);
 
   const handleSubmitPost = useCallback(async (content, visibility, images) => {
@@ -290,16 +293,16 @@ export default function MiniMedsosBeranda() {
   const handleDeletePost = useCallback(async (postId) => {
     const confirm = await alertConfirm("Hapus postingan ini?", "Postingan yang dihapus tidak dapat dikembalikan.");
     if (!confirm.isConfirmed) return;
-    try { 
-      await medsos.deletePost(postId); 
+    try {
+      await medsos.deletePost(postId);
       alertSuccess("Postingan berhasil dihapus.");
-    } catch {}
+    } catch { }
   }, [medsos]);
 
   const handleReport = useCallback(async (postId) => {
     const reason = window.prompt("Alasan laporan (spam, harassment, inappropriate, misinformation, other):");
     if (!reason) return;
-    try { await medsos.reportPost(postId, reason); alert("Postingan berhasil dilaporkan."); } catch {}
+    try { await medsos.reportPost(postId, reason); alert("Postingan berhasil dilaporkan."); } catch { }
   }, [medsos]);
 
   const handleSearch = (e) => {
@@ -317,19 +320,19 @@ export default function MiniMedsosBeranda() {
         return authorName.includes(query) || content.includes(query);
       });
     }
-    return filtered; 
+    return filtered;
   }, [appliedSearch, medsos.posts]);
 
   const dropdownWrapperClass = "w-full md:w-auto [&>div]:!w-full md:[&>div]:!w-auto md:[&>div]:!min-w-[160px] [&_button]:!h-[42px] [&_button]:!min-h-[42px] [&_button]:!py-0 [&_button]:!border-gray-100 [&_button]:!border-2 [&_button]:!bg-white [&_button]:!rounded-xl [&_button_span]:!font-medium [&_button_span]:!text-slate-700 [&_button_span]:!whitespace-nowrap [&_ul]:!min-w-[160px] [&_li]:!whitespace-nowrap";
 
   return (
     <div className="w-full max-w-7xl mx-auto flex flex-col gap-6 px-2 sm:px-0 lg:px-4">
-      
+
       {/* FILTER HEADER */}
       <section className="relative z-[60] max-w-7xl mx-auto px-6 lg:px-12 -mt-10 w-full">
         <div className="bg-white p-4 md:p-6 rounded-md shadow-xl border border-slate-100 w-full">
           <div className="flex flex-col md:flex-row w-full gap-3">
-            
+
             <form
               onSubmit={handleSearch}
               className="flex h-[42px] w-full md:flex-1 border-2 border-gray-100 rounded-xl bg-white overflow-hidden transition-all focus-within:border-gray-200"
@@ -353,12 +356,20 @@ export default function MiniMedsosBeranda() {
             </form>
 
             <div className="flex flex-row gap-3 w-full md:w-auto shrink-0">
-              <div className={`relative z-[60] flex-1 md:w-[180px] ${dropdownWrapperClass}`}>
+              <div className={`relative z-[60] flex-1 md:w-[150px] ${dropdownWrapperClass}`}>
                 <SmoothDropdown
                   options={["Semua", "Terkoneksi"]}
-                  value={feedFilter === 'connections' ? 'Terkoneksi' : 'Semua'}
-                  onSelect={(val) => setFeedFilter(val === 'Terkoneksi' ? 'connections' : 'all')}
-                  placeholder="Filter Koneksi"
+                  value={feedScope === 'connections' ? 'Terkoneksi' : 'Semua'}
+                  onSelect={(val) => setFeedScope(val === 'Terkoneksi' ? 'connections' : 'all')}
+                  placeholder="Koneksi"
+                />
+              </div>
+              <div className={`relative z-[60] flex-1 md:w-[150px] ${dropdownWrapperClass}`}>
+                <SmoothDropdown
+                  options={["Terbaru", "Terpopuler"]}
+                  value={feedSort === 'popular' ? 'Terpopuler' : 'Terbaru'}
+                  onSelect={(val) => setFeedSort(val === 'Terpopuler' ? 'popular' : 'latest')}
+                  placeholder="Urutkan"
                 />
               </div>
             </div>
@@ -379,7 +390,7 @@ export default function MiniMedsosBeranda() {
         {medsos.error && !medsos.loading && (
           <div className="w-full text-center py-8">
             <p className="text-red-500 text-sm font-medium">{medsos.error}</p>
-            <button type="button" onClick={() => medsos.fetchFeed(10, feedFilter)} className="mt-2 text-sm font-bold text-primary hover:underline cursor-pointer">Coba lagi</button>
+            <button type="button" onClick={() => medsos.fetchFeed(10, feedScope, feedSort)} className="mt-2 text-sm font-bold text-primary hover:underline cursor-pointer">Coba lagi</button>
           </div>
         )}
 
@@ -463,7 +474,7 @@ export default function MiniMedsosBeranda() {
                     <LinkedInActionButton icon={Heart} label="Suka" active={Boolean(post.is_liked)} onClick={() => medsos.toggleLike(postId)} variant="like" />
                     <LinkedInActionButton icon={MessageCircle} label="Komentar" active={isCommentsOpen} onClick={() => toggleComments(postId)} />
                     <LinkedInActionButton icon={Send} label="Kirim" active={false} onClick={() => {
-                      if (navigator.share) { navigator.share({ title: authorName, text: post.content?.substring(0, 100), url: window.location.href }).catch(() => {}); }
+                      if (navigator.share) { navigator.share({ title: authorName, text: post.content?.substring(0, 100), url: window.location.href }).catch(() => { }); }
                       else { navigator.clipboard?.writeText(window.location.href); alertSuccess('Link disalin!'); }
                     }} />
                   </div>

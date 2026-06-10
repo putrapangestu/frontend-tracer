@@ -239,7 +239,7 @@ export default function Register() {
       }
 
       await register(fd);
-      navigate('/');
+      navigate('/alumni');
     } catch (err) {
       const data = err.response?.data;
       if (data?.errors) {

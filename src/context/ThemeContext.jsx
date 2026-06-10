@@ -118,6 +118,70 @@ export const ThemeProvider = ({ children }) => {
     fetchSettings();
   }, []);
 
+  // Fetch meta data (title, description, icon) and apply to DOM
+  useEffect(() => {
+    const applyMetaTags = async () => {
+      try {
+        const res = await api.get('/metadata');
+        const data = res.data?.data;
+        if (data) {
+          // Update document title & OG title
+          if (data.title) {
+            document.title = data.title;
+            const ogTitle = document.querySelector('meta[property="og:title"]');
+            if (ogTitle) ogTitle.setAttribute('content', data.title);
+          } else if (theme?.namaSekolah) {
+            const defaultTitle = `Study Tracer | ${theme.namaSekolah}`;
+            document.title = defaultTitle;
+            const ogTitle = document.querySelector('meta[property="og:title"]');
+            if (ogTitle) ogTitle.setAttribute('content', defaultTitle);
+          }
+
+          // Update meta description & OG description
+          if (data.description) {
+            let metaDesc = document.querySelector('meta[name="description"]');
+            if (metaDesc) metaDesc.setAttribute('content', data.description);
+            let ogDesc = document.querySelector('meta[property="og:description"]');
+            if (ogDesc) ogDesc.setAttribute('content', data.description);
+          }
+
+          // Update favicon & OG image
+          if (data.icon_url) {
+            let iconUrl = data.icon_url;
+            // Fix storage URL if needed
+            const storageIndex = iconUrl.indexOf('/storage/');
+            if (storageIndex !== -1) {
+              const relativePath = iconUrl.substring(storageIndex + '/storage/'.length);
+              iconUrl = `${STORAGE_BASE}/${relativePath}`;
+            }
+
+            // Update favicon link element
+            let faviconLink = document.querySelector('link[rel="icon"]');
+            if (faviconLink) {
+              faviconLink.href = iconUrl;
+            }
+
+            // Update og:image link element
+            let ogImg = document.querySelector('meta[property="og:image"]');
+            if (ogImg) {
+              ogImg.setAttribute('content', iconUrl);
+            }
+          }
+        }
+      } catch (error) {
+        // Fallback: update title from theme settings at least
+        if (theme?.namaSekolah && theme.namaSekolah !== DEFAULT_THEME.namaSekolah) {
+          const defaultTitle = `Study Tracer | ${theme.namaSekolah}`;
+          document.title = defaultTitle;
+          const ogTitle = document.querySelector('meta[property="og:title"]');
+          if (ogTitle) ogTitle.setAttribute('content', defaultTitle);
+        }
+      }
+    };
+
+    applyMetaTags();
+  }, [theme?.namaSekolah]);
+
   // Fungsi untuk dipanggil dari halaman "Pengaturan Tampilan" (update lokal saja)
   const updateSettings = (newSettings) => {
     const updatedTheme = { ...theme, ...newSettings };

@@ -1,9 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertCircle, ArrowRight, Ban, Link2, Loader2, Search, Send, UserPlus } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { useAuth } from '../../context/AuthContext';
 import { STORAGE_BASE_URL } from '../../api/axios';
 import { useConnections } from '../../hooks/useConnections';
+import { alumniApi } from '../../api/alumni';
 import Connection from '../../components/alumni/Connection';
 import Pagination from '../../components/admin/Pagination';
 import SmoothDropdown from '../../components/admin/SmoothDropdown';
@@ -129,6 +131,7 @@ function mapConnectionItem(item, tabKey) {
 
 export default function ConnectionsPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { user: authUser } = useAuth();
   const {
     listLoading,
@@ -146,10 +149,69 @@ export default function ConnectionsPage() {
     refreshPendingCount,
   } = useConnections();
 
-  const [activeTab, setActiveTab] = useState('my');
+  // Helper to get active tab from query params
+  const getQueryTab = useCallback(() => {
+    const queryTab = new URLSearchParams(location.search).get('tab');
+    return TABS.some((t) => t.key === queryTab) ? queryTab : 'my';
+  }, [location.search]);
+
+  const [activeTab, setActiveTab] = useState(getQueryTab);
   const [items, setItems] = useState([]);
   const [error, setError] = useState('');
   const [pageMeta, setPageMeta] = useState({ currentPage: 1, lastPage: 1, total: 0, perPage: 12 }); // PERUBAHAN: Ubah perPage ke 12 agar genap dibagi 3 kolom
+
+  // State for all connection counts
+  const [counts, setCounts] = useState({
+    my: 0,
+    pending: 0,
+    sent: 0,
+    blocked: 0
+  });
+
+  const fetchCounts = useCallback(async () => {
+    try {
+      // 1. Fetch my connections count & pending incoming count
+      const statsRes = await alumniApi.getMyConnectionStats();
+      const stats = statsRes.data?.data || statsRes.data || {};
+      
+      // 2. Fetch sent requests count
+      const sentRes = await alumniApi.getSentConnectionRequests({ per_page: 1 });
+      const sentPayload = sentRes?.data?.data ?? sentRes?.data ?? {};
+      const sentTotal = sentPayload.total ?? sentPayload.meta?.total ?? (Array.isArray(sentPayload.data) ? sentPayload.data.length : 0);
+      
+      // 3. Fetch blocked users count
+      const blockedRes = await alumniApi.getBlockedAlumni({ per_page: 1 });
+      const blockedPayload = blockedRes?.data?.data ?? blockedRes?.data ?? {};
+      const blockedTotal = blockedPayload.total ?? blockedPayload.meta?.total ?? (Array.isArray(blockedPayload.data) ? blockedPayload.data.length : 0);
+
+      setCounts({
+        my: stats.connections_count ?? stats.connections ?? 0,
+        pending: stats.pending_requests_count ?? stats.pending_requests ?? 0,
+        sent: Number(sentTotal || 0),
+        blocked: Number(blockedTotal || 0)
+      });
+    } catch (err) {
+      console.error('Error fetching connection counts:', err);
+    }
+  }, []);
+
+  // Fetch counts on mount
+  useEffect(() => {
+    fetchCounts();
+  }, [fetchCounts]);
+
+  // Sync activeTab when query param changes
+  useEffect(() => {
+    const qTab = getQueryTab();
+    if (qTab !== activeTab) {
+      setActiveTab(qTab);
+    }
+  }, [getQueryTab, activeTab]);
+
+  const handleTabChange = (tabKey) => {
+    setActiveTab(tabKey);
+    navigate(`/alumni/connections?tab=${tabKey}`, { replace: true });
+  };
 
   const [searchName, setSearchName] = useState('');
   const [nameSort, setNameSort] = useState('az'); // 'az' | 'za'
@@ -205,11 +267,12 @@ export default function ConnectionsPage() {
     const handleRealtime = () => {
       loadTabData(activeTab, pageMeta.currentPage || 1);
       refreshPendingCount();
+      fetchCounts();
     };
 
     window.addEventListener('reverb:notification.received', handleRealtime);
     return () => window.removeEventListener('reverb:notification.received', handleRealtime);
-  }, [activeTab, loadTabData, pageMeta.currentPage, refreshPendingCount]);
+  }, [activeTab, loadTabData, pageMeta.currentPage, refreshPendingCount, fetchCounts]);
 
   const myAlumniId = getAlumniId(authUser?.profile) || getAlumniId(authUser);
 
@@ -218,7 +281,8 @@ export default function ConnectionsPage() {
     await handler(...handlerArgs);
     await loadTabData(activeTab, pageMeta.currentPage || 1);
     await refreshPendingCount();
-  }, [activeTab, loadTabData, pageMeta.currentPage, refreshPendingCount]);
+    await fetchCounts();
+  }, [activeTab, loadTabData, pageMeta.currentPage, refreshPendingCount, fetchCounts]);
 
   const emptyMessage = {
     my: 'Belum ada koneksi diterima.',
@@ -304,19 +368,43 @@ export default function ConnectionsPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 md:flex md:flex-wrap mt-4">
+          {/* TAB LAYOUT */}
+          <div className="flex border-b border-slate-100 mt-6 overflow-x-auto scrollbar-none gap-6 md:gap-8">
             {TABS.map((tab) => {
               const Icon = tab.icon;
               const active = activeTab === tab.key;
+              const count = counts[tab.key] || 0;
 
               return (
                 <button
                   key={tab.key}
-                  onClick={() => setActiveTab(tab.key)}
-                  className={`w-full md:w-auto inline-flex items-center justify-center md:justify-start gap-1.5 md:gap-2 px-3.5 md:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${active ? 'bg-primary text-white shadow-md' : 'bg-slate-50 text-slate-500 hover:text-primary hover:bg-slate-100 border border-slate-200'}`}
+                  onClick={() => handleTabChange(tab.key)}
+                  className={`relative pb-3.5 flex items-center gap-2 text-xs sm:text-sm font-bold transition-all duration-300 cursor-pointer whitespace-nowrap focus:outline-none ${
+                    active
+                      ? 'text-primary font-bold'
+                      : 'text-slate-400 hover:text-slate-600 font-semibold'
+                  }`}
                 >
-                  <Icon size={16} />
-                  <span className="whitespace-nowrap">{tab.label}</span>
+                  <Icon size={16} className={active ? 'text-primary' : 'text-slate-400'} />
+                  <span>{tab.label}</span>
+                  
+                  {/* Badge count */}
+                  <span className={`inline-flex items-center justify-center px-2 py-0.5 rounded-full text-[10px] font-black leading-none transition-all ${
+                    active 
+                      ? 'bg-primary/10 text-primary font-black' 
+                      : 'bg-slate-100 text-slate-500 font-semibold'
+                  }`}>
+                    {count}
+                  </span>
+                  
+                  {/* Active Indicator Underline */}
+                  {active && (
+                    <motion.div
+                      layoutId="activeTabUnderline"
+                      className="absolute bottom-0 left-0 right-0 h-0.75 bg-primary rounded-t-full"
+                      transition={{ type: 'spring', stiffness: 350, damping: 30 }}
+                    />
+                  )}
                 </button>
               );
             })}
@@ -355,7 +443,7 @@ export default function ConnectionsPage() {
                 return (
                   <div
                     key={`${activeTab}-${item.id}-${item.connectionId || 'none'}`}
-                    className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col md:flex-row md:h-45" // mobile: vertical, desktop: horizontal
+                    className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col md:flex-row" // mobile: vertical, desktop: horizontal
                   >
                     {/* BAGIAN KIRI: FOTO (w-[40%]) */}
                     <div className="w-full h-40 md:h-full md:w-[40%] shrink-0 bg-slate-100 md:border-r border-slate-100 overflow-hidden">
@@ -372,12 +460,12 @@ export default function ConnectionsPage() {
                     </div>
 
                     {/* BAGIAN KANAN: DATA & ACTIONS (w-[60%]) */}
-                    <div className="w-full md:w-[60%] p-4 flex flex-col">
+                    <div className="w-full md:w-[60%] p-4 flex flex-col h-full">
                       {/* Info Detail */}
-                      <div className="space-y-1">
+                      <div className="space-y-1 mb-4">
                         <h3 className="text-sm font-black text-primary line-clamp-1 pr-1" title={item.name}>{item.name}</h3>
                         <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider mt-1 line-clamp-1">
-                          {item.major} • '{item.year.toString().slice(-2)}
+                          {item.major} - {item.year.toString()}
                         </p>
                         
                         {/* Opsional: Tampilkan role/pekerjaan hanya jika datanya ada (bukan '-') */}

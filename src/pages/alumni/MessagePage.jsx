@@ -158,6 +158,19 @@ export default function MessagePage() {
 
   // Fetch conversations on mount
   useEffect(() => { messaging.fetchConversations(); }, []);
+  
+  useEffect(() => {
+    const handlePoll = () => {
+      if (document.visibilityState !== 'visible') return;
+      messaging.fetchConversations(searchQuery, true);
+      if (messaging.activeConversation?.id_conversation) {
+        messaging.fetchMessages(messaging.activeConversation.id_conversation, 1, false, true);
+      }
+    };
+
+    const interval = setInterval(handlePoll, 8000); // Poll every 8 seconds
+    return () => clearInterval(interval);
+  }, [messaging.fetchConversations, messaging.fetchMessages, messaging.activeConversation?.id_conversation, searchQuery]);
 
   // Debounced search
   const isFirstRender = useRef(true);
@@ -264,6 +277,14 @@ export default function MessagePage() {
   // --- PERBAIKAN ICON CENTANG ---
   const renderMessageStatus = (msg, isMe) => {
     if (!isMe) return null;
+
+    if (msg.status === 'sending') {
+      return <Clock size={12} className="animate-pulse text-white/60 mr-1" title="Mengirim..." />;
+    }
+
+    if (msg.status === 'error') {
+      return <span className="text-rose-400 font-bold text-xs mr-1" title="Gagal mengirim">⚠️</span>;
+    }
 
     let isRead = false;
     if (activeChat?.type === 'private') {

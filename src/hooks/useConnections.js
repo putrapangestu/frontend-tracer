@@ -72,12 +72,12 @@ const normalizeStatus = (payload) => {
     data.connection?.id ??
     null;
 
-  if (blockedByMe) {
-    return { status: STATUS.BLOCKED_BY_ME, connectionId, raw: data };
+  if (blockedByThem || rawStatus === 'blocked_by_them') {
+    return { status: STATUS.BLOCKED_BY_THEM, connectionId, raw: data };
   }
 
-  if (blockedByThem) {
-    return { status: STATUS.BLOCKED_BY_THEM, connectionId, raw: data };
+  if (blockedByMe || rawStatus === 'blocked' || rawStatus === 'blocked_by_me') {
+    return { status: STATUS.BLOCKED_BY_ME, connectionId, raw: data };
   }
 
   if (rawStatus === 'accepted' || isConnected) {

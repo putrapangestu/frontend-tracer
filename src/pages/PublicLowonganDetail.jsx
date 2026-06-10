@@ -189,16 +189,24 @@ export default function PublicLowonganDetail() {
               {/* Poster */}
               <div
                 onClick={() => setShowPreviewModal(true)}
-                className="w-full h-55 md:h-70 bg-slate-50 flex items-center justify-center border-b border-slate-100 relative overflow-hidden cursor-pointer"
+                className="w-full h-60 md:h-96 bg-slate-950 flex items-center justify-center border-b border-slate-100 relative overflow-hidden cursor-pointer"
                 title="Klik untuk lihat poster penuh"
               >
+                {/* Blurred Background version of the image */}
+                <img
+                  src={fotoUrl}
+                  alt=""
+                  className="absolute inset-0 w-full h-full object-cover filter blur-xl opacity-40 scale-110 pointer-events-none"
+                  onError={(e) => { e.target.src = bannerDefault; }}
+                />
+                {/* Real contained image */}
                 <img
                   src={fotoUrl}
                   alt={job.judul}
-                  className="w-full h-full object-cover object-center transition-transform duration-700 group-hover:scale-105"
+                  className="relative z-10 max-h-full max-w-full object-contain transition-transform duration-700 group-hover:scale-102"
                   onError={(e) => { e.target.src = bannerDefault; }}
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent pointer-events-none" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent pointer-events-none z-20" />
               </div>
 
               {/* Box Info Utama */}

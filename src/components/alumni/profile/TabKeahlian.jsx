@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Award, Plus, X, Save, Loader2, Clock, Edit2, Trash2, Lock } from 'lucide-react';
+import { Award, Plus, X, Save, Loader2, Clock, Edit2, Trash2, Lock, AlertCircle } from 'lucide-react';
 import { alumniApi } from '../../../api/alumni';
 import { masterDataApi } from '../../../api/masterData';
 import { alertConfirm, toastError, toastSuccess, toastWarning } from '../../../utilitis/alert';
@@ -313,20 +313,29 @@ export default function TabKeahlian({ profile, onRefresh, onShowSuccess, isVerif
         <div className="flex items-center gap-2">
           {/* Tombol Tambah/Batal */}
           {!isEditingPending && !hasChanges && (
-            <button
-              onClick={() => setShowSearch(!showSearch)}
-              disabled={!isVerified || pendingUpdates.length > 0}
-              title={!isVerified ? 'Akun belum diverifikasi dan belum mengisi kuesioner ' : ''}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${(!isVerified || pendingUpdates.length > 0)
-                  ? 'bg-slate-100 text-slate-400' 
-                  : (showSearch
-                      ? 'bg-primary text-white shadow-md hover:bg-primary/80'
-                      : 'bg-primary/10 text-primary hover:bg-primary hover:text-white')
-                }`}
-            >
-              {!isVerified ? <Lock size={14} /> : (showSearch ? <X size={14} /> : <Plus size={14} />)}
-              {showSearch ? 'Batal' : <span className='hidden md:block'> {!isVerified ? 'Terkunci' : 'Edit Keahlian'} </span>}
-            </button>
+            <div className="relative group inline-block">
+              <button
+                onClick={() => setShowSearch(!showSearch)}
+                disabled={!isVerified || pendingUpdates.length > 0}
+                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${(!isVerified || pendingUpdates.length > 0)
+                    ? 'bg-slate-100 text-slate-400' 
+                    : (showSearch
+                        ? 'bg-primary text-white shadow-md hover:bg-primary/80'
+                        : 'bg-primary/10 text-primary hover:bg-primary hover:text-white')
+                  }`}
+              >
+                {!isVerified ? <Lock size={14} /> : (showSearch ? <X size={14} /> : <Plus size={14} />)}
+                {showSearch ? 'Batal' : <span className='hidden md:block'> {!isVerified ? 'Terkunci' : 'Edit Keahlian'} </span>}
+              </button>
+              {!isVerified && (
+                <div className="hidden group-hover:flex absolute mt-2 top-full right-0 items-start gap-2 p-3 text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg cursor-not-allowed whitespace-nowrap z-50 shadow-md">
+                  <AlertCircle size={14} className="shrink-0 mt-0.5" />
+                  <p className="leading-relaxed font-medium text-left">
+                    Membutuhkan verifikasi akun atau isi kuesioner terlebih dahulu.
+                  </p>
+                </div>
+              )}
+            </div>
           )}
 
           {/* Tombol Simpan & Batal saat editing */}

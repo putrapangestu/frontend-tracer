@@ -107,7 +107,7 @@ export default function Connection({
           <button
             type="button"
             disabled={isActionLoading}
-            onClick={() => withConfirm('Alumni ini akan diblokir dan koneksi akan dihapus. Lanjutkan?', () => onBlock?.(alumniId), 'Alumni berhasil diblokir.')}
+            onClick={() => runAction(() => onBlock?.(alumniId), 'Alumni berhasil diblokir.')}
             className={`${buttonBase} bg-white text-rose-700 border-rose-200 hover:bg-rose-50`}
           >
             {isAction('block') ? <Loader2 size={14} className="animate-spin" /> : <Ban size={14} />}
@@ -130,7 +130,7 @@ export default function Connection({
           <button
             type="button"
             disabled={isActionLoading}
-            onClick={() => withConfirm('Alumni ini akan diblokir. Lanjutkan?', () => onBlock?.(alumniId), 'Alumni berhasil diblokir.')}
+            onClick={() => runAction(() => onBlock?.(alumniId), 'Alumni berhasil diblokir.')}
             className={`${buttonBase} bg-white text-rose-700 border-rose-200 hover:bg-rose-50`}
           >
             {isAction('block') ? <Loader2 size={14} className="animate-spin" /> : <Ban size={14} />}
@@ -162,7 +162,7 @@ export default function Connection({
           <button
             type="button"
             disabled={isActionLoading}
-            onClick={() => withConfirm('Alumni ini akan diblokir. Lanjutkan?', () => onBlock?.(alumniId), 'Alumni berhasil diblokir.')}
+            onClick={() => runAction(() => onBlock?.(alumniId), 'Alumni berhasil diblokir.')}
             className={`${buttonBase} bg-white text-rose-700 border-rose-200 hover:bg-rose-50 ${compact ? 'col-span-2' : ''}`}
           >
             {isAction('block') ? <Loader2 size={14} className="animate-spin" /> : <Ban size={14} />}
@@ -214,7 +214,7 @@ export default function Connection({
           <button
             type="button"
             disabled={isActionLoading}
-            onClick={() => withConfirm('Alumni ini akan diblokir. Lanjutkan?', () => onBlock?.(alumniId), 'Alumni berhasil diblokir.')}
+            onClick={() => runAction(() => onBlock?.(alumniId), 'Alumni berhasil diblokir.')}
             className={`${buttonBase} flex-1 lg:flex-none bg-white text-rose-700 border-rose-200 hover:bg-rose-50`}
           >
             {isAction('block') ? <Loader2 size={14} className="animate-spin" /> : <Ban size={14} />}
@@ -227,7 +227,7 @@ export default function Connection({
         <button
           type="button"
           disabled={isActionLoading}
-          onClick={() => withConfirm('Buka blokir alumni ini?', () => onUnblock?.(alumniId), 'Blokir berhasil dibuka.')}
+          onClick={() => runAction(() => onUnblock?.(alumniId), 'Blokir berhasil dibuka.')}
           className={`${buttonBase} bg-white text-primary border-primary/30 hover:bg-primary/5`}
           
         >

@@ -91,8 +91,8 @@ export function useMessaging(currentUserId) {
     });
   }, [sortConversations]);
 
-  const fetchConversations = useCallback(async (search = '') => {
-    setLoadingConversations(true);
+  const fetchConversations = useCallback(async (search = '', silent = false) => {
+    if (!silent) setLoadingConversations(true);
     try {
       const res = await alumniApi.getConversations({ search: search || undefined, per_page: 50 });
       const d = res.data?.data;
@@ -100,17 +100,28 @@ export function useMessaging(currentUserId) {
     } catch (err) {
       console.error('Failed to fetch conversations:', err);
     } finally {
-      setLoadingConversations(false);
+      if (!silent) setLoadingConversations(false);
     }
   }, []);
 
-  const fetchMessages = useCallback(async (convId, page = 1, append = false) => {
-    setLoadingMessages(true);
+  const fetchMessages = useCallback(async (convId, page = 1, append = false, silent = false) => {
+    if (!silent) setLoadingMessages(true);
     try {
       const res = await alumniApi.getMessages(convId, { per_page: 30, page });
       const d = res.data?.data;
       const newMsgs = (d?.data || d || []).reverse();
-      setMessages(prev => append ? [...newMsgs, ...prev] : newMsgs);
+      setMessages(prev => {
+        if (silent) {
+          // Keep local optimistic messages that are still sending or failed
+          const optimisticMsgs = prev.filter(m => m.status === 'sending' || m.status === 'error');
+          // Filter out those that are already in the returned payload
+          const filteredOptimistic = optimisticMsgs.filter(om => 
+            !newMsgs.some(nm => nm.body === om.body && nm.type === om.type)
+          );
+          return [...newMsgs, ...filteredOptimistic];
+        }
+        return append ? [...newMsgs, ...prev] : newMsgs;
+      });
       setMsgPagination({ currentPage: d?.current_page || 1, lastPage: d?.last_page || 1 });
       // Mark as read
       alumniApi.markConversationAsRead(convId).then(() => {
@@ -119,7 +130,7 @@ export function useMessaging(currentUserId) {
     } catch (err) {
       console.error('Failed to fetch messages:', err);
     } finally {
-      setLoadingMessages(false);
+      if (!silent) setLoadingMessages(false);
     }
   }, []);
 
@@ -135,12 +146,77 @@ export function useMessaging(currentUserId) {
 
   const sendMessage = useCallback(async (convId, data) => {
     setSending(true);
+
+    // 1. Construct the optimistic message
+    const tempId = `temp-${Date.now()}`;
+    const isFormData = data instanceof FormData;
+    let bodyText = '';
+    let msgType = 'text';
+    let fileName = null;
+
+    if (isFormData) {
+      bodyText = data.get('body') || '';
+      const fileObj = data.get('file');
+      if (fileObj) {
+        fileName = fileObj.name;
+        msgType = fileObj.type.startsWith('image/') ? 'image' : 'file';
+      }
+    } else {
+      bodyText = data.body || '';
+      msgType = data.type || 'text';
+      fileName = data.file_name || null;
+    }
+
+    // Attempt to get user details from localStorage to populate the sender
+    let sender = { id_users: currentUserId };
+    try {
+      const storedUser = localStorage.getItem('user');
+      if (storedUser) {
+        const u = JSON.parse(storedUser);
+        sender = {
+          id_users: currentUserId,
+          id_alumni: u.id_alumni || u.id || currentUserId,
+          nama_alumni: u.nama_alumni || u.nama || 'Saya',
+          foto: u.foto || null,
+        };
+      }
+    } catch (e) {
+      console.error('Failed to parse user for optimistic message:', e);
+    }
+
+    const optimisticMsg = {
+      id_message: tempId,
+      id_conversation: convId,
+      body: bodyText,
+      type: msgType,
+      file_name: fileName,
+      created_at: new Date().toISOString(),
+      sender,
+      status: 'sending', // temporary status indicator
+    };
+
+    // 2. Append optimistic message to list and update conversation's last message
+    setMessages(prev => [...prev, optimisticMsg]);
+    setConversations(prev => {
+      const updated = prev.map(c => {
+        if (c.id_conversation === convId) {
+          return {
+            ...c,
+            last_message: optimisticMsg,
+          };
+        }
+        return c;
+      });
+      return sortConversations(updated);
+    });
+
     try {
       const res = await alumniApi.sendMessage(convId, data);
       const msg = res.data?.data;
       if (msg) {
-        setMessages(prev => [...prev, msg]);
-        // Update conversation list
+        // Replace optimistic message with actual message returned from server
+        setMessages(prev => prev.map(m => m.id_message === tempId ? msg : m));
+        // Update conversation list with actual message details
         setConversations(prev => {
           const updated = prev.map(c => {
             if (c.id_conversation === convId) {
@@ -163,12 +239,14 @@ export function useMessaging(currentUserId) {
       }
       return msg;
     } catch (err) {
+      // Mark the optimistic message as failed
+      setMessages(prev => prev.map(m => m.id_message === tempId ? { ...m, status: 'error' } : m));
       toast.error(err.response?.data?.message || 'Gagal mengirim pesan');
       throw err;
     } finally {
       setSending(false);
     }
-  }, [sortConversations]);
+  }, [currentUserId, sortConversations]);
 
   const createGroupConversation = useCallback(async ({ group_name, participant_ids = [], group_avatar, avatar }) => {
     try {

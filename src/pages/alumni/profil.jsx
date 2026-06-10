@@ -54,7 +54,7 @@ function buildDisplayProfile(profile) {
 export default function Profil() {
   const navigate = useNavigate();
   const { theme } = useThemeSettings();
-  
+
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -106,10 +106,10 @@ export default function Profil() {
       <main className="flex-1 w-full mt-5 max-w-7xl mx-auto px-6 lg:px-12 pt-28 pb-16">
 
         {/* Props onGantiTab sudah dibuang karena murni pakai URL */}
-        <ProfileHeader 
-          profile={displayProfile} 
-          onPerbarui={handlePerbarui} 
-          isVerified={isVerified} 
+        <ProfileHeader
+          profile={displayProfile}
+          onPerbarui={handlePerbarui}
+          isVerified={isVerified}
         />
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">

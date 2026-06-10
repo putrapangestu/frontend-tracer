@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Edit, Save, X, ChevronDown, Loader2, Clock, Lock } from 'lucide-react';
+import { Edit, Save, X, ChevronDown, Loader2, Clock, Lock, AlertCircle } from 'lucide-react';
 import { alumniApi } from '../../../api/alumni';
 import { alertConfirm, toastError, toastSuccess } from '../../../utilitis/alert'; // Tambahkan toastSuccess
 import SelectInput from '../../admin/SelectInput';
@@ -300,18 +300,27 @@ export default function TabDetailPribadi({ profile, onRefresh, onShowSuccess, tr
             </button>
           </div>
         ) : (
-          <button
-            onClick={startEditing}
-            disabled={!isVerified}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl font-bold text-sm transition-all ${!isVerified
-              ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
-              : 'bg-primary/10 text-primary hover:bg-primary hover:text-white cursor-pointer'
-              }`}
-            title={!isVerified ? 'Akun belum diverifikasi dan belum mengisi kuesioner' : ''}
-          >
-            {!isVerified ? <Lock size={14} /> : <Edit size={14} />}
-            {!isVerified ? 'Terkunci' : (hasPending && hasNonPhotoChange ? 'Edit Ulang' : 'Edit Data')}
-          </button>
+          <div className="relative group inline-block">
+            <button
+              onClick={startEditing}
+              disabled={!isVerified}
+              className={`flex items-center gap-2 px-4 py-2 rounded-xl font-bold text-sm transition-all ${!isVerified
+                ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
+                : 'bg-primary/10 text-primary hover:bg-primary hover:text-white cursor-pointer'
+                }`}
+            >
+              {!isVerified ? <Lock size={14} /> : <Edit size={14} />}
+              {!isVerified ? 'Terkunci' : (hasPending && hasNonPhotoChange ? 'Edit Ulang' : 'Edit Data')}
+            </button>
+            {!isVerified && (
+              <div className="hidden group-hover:flex absolute mt-2 top-full right-0 items-start gap-2 p-3 text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg cursor-not-allowed whitespace-nowrap z-50 shadow-md">
+                <AlertCircle size={14} className="shrink-0 mt-0.5" />
+                <p className="leading-relaxed font-medium text-left">
+                  Membutuhkan verifikasi akun atau isi kuesioner terlebih dahulu.
+                </p>
+              </div>
+            )}
+          </div>
         )}
       </div>
 
