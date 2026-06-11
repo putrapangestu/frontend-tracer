@@ -38,6 +38,10 @@ export const alumniApi = {
     return api.put(`/alumni/career-status/${id}`, data);
   },
 
+  deleteCareerStatus(id) {
+    return api.delete(`/alumni/career-status/${id}`);
+  },
+
   // Skills management (with pending approval)
   updateSkills(skillIds) {
     return api.put('/alumni/profile/skills', { skills: skillIds });
