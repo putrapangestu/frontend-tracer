@@ -13,6 +13,7 @@ import InfoKarierSaatIni from './InfoKarierSaatIni';
 
 export default function TabStatusKarier({ profile, onRefresh, onShowSuccess, isVerified }) {
   const [showForm, setShowForm] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [editingEndDate, setEditingEndDate] = useState(false);
   const [endDateValue, setEndDateValue] = useState('');
@@ -65,6 +66,8 @@ export default function TabStatusKarier({ profile, onRefresh, onShowSuccess, isV
 
   const career = profile?.current_career;
   const hasPendingCareer = !!profile?.has_pending_career;
+  const pendingCareerEdit = profile?.pending_career_edit || null;
+  const totalApprovedCareer = profile?.total_approved_career || 0;
 
   const normalizeLocationName = (value) => {
     return (value || '')
@@ -175,11 +178,15 @@ export default function TabStatusKarier({ profile, onRefresh, onShowSuccess, isV
         alumniApi.getAlumniDirectory({ per_page: 1000 }).catch(() => ({ data: { data: [] } }))
       ]);
 
-      setStatusList(statusRes.data?.data || statusRes.data || []);
-      setProvinsiList(provinsiRes.data?.data || provinsiRes.data || []);
-
+      const statusData = statusRes.data?.data || statusRes.data || [];
+      const provinsiData = provinsiRes.data?.data || provinsiRes.data || [];
       const bidangData = bidangRes.data?.data || bidangRes.data || [];
+      const jurusanData = jurusanRes.data?.data || jurusanRes.data || [];
+
+      setStatusList(statusData);
+      setProvinsiList(provinsiData);
       setBidangUsahaList(bidangData);
+      setJurusanKuliahList(jurusanData);
 
       const bidangMap = {};
       (Array.isArray(bidangData) ? bidangData : []).forEach((b) => {
@@ -188,8 +195,6 @@ export default function TabStatusKarier({ profile, onRefresh, onShowSuccess, isV
         if (name != null) bidangMap[String(name)] = id != null ? String(id) : String(name);
       });
       setBidangUsahaMap(bidangMap);
-
-      setJurusanKuliahList(jurusanRes.data?.data || jurusanRes.data || []);
 
       const rawP = masterPerusahaan.data?.data?.data || masterPerusahaan.data?.data || masterPerusahaan.data || [];
       const mp = Array.isArray(rawP) ? rawP.map(item => item.nama_perusahaan || item.nama || item) : [];
@@ -211,15 +216,34 @@ export default function TabStatusKarier({ profile, onRefresh, onShowSuccess, isV
         if (a.jabatan) posSet.add(a.jabatan);
       });
 
-      setPerusahaanOptions(Array.from(pSet).sort());
-      setUniversitasOptions(Array.from(uSet).sort());
-      setPosisiOptions(Array.from(posSet).sort());
+      const pOpts = Array.from(pSet).sort();
+      const uOpts = Array.from(uSet).sort();
+      const posOpts = Array.from(posSet).sort();
+
+      setPerusahaanOptions(pOpts);
+      setUniversitasOptions(uOpts);
+      setPosisiOptions(posOpts);
+
+      return {
+        statusList: statusData,
+        provinsiList: provinsiData,
+        bidangUsahaList: bidangData,
+        jurusanKuliahList: jurusanData,
+        perusahaanOptions: pOpts,
+        universitasOptions: uOpts,
+        posisiOptions: posOpts,
+      };
     } catch (err) {
       console.error('Failed to load master data:', err);
+      return null;
     } finally {
       setLoadingProvinsi(false);
     }
   }
+
+  useEffect(() => {
+    loadMasterData();
+  }, []);
 
   async function loadKota(idProvinsi, target) {
     if (!idProvinsi) {
@@ -258,6 +282,7 @@ export default function TabStatusKarier({ profile, onRefresh, onShowSuccess, isV
       toastWarning('Anda harus mengisi tanggal berakhir pada karir saat ini terlebih dahulu sebelum menambahkan status karir baru.');
       return;
     }
+    setIsEditing(false);
     setShowForm(true);
     setForm({
       id_status: '', tahun_mulai: '', tahun_selesai: '',
@@ -269,7 +294,104 @@ export default function TabStatusKarier({ profile, onRefresh, onShowSuccess, isV
     setUniversitas({ nama_universitas: '', alamat: '', id_provinsi: '', id_kota: '', id_jurusanKuliah: '', jalur_masuk: '', jenjang: '', tahun_mulai: '', tahun_selesai: '', is_saat_ini: true });
     setWirausaha({ id_bidang: '', nama_usaha: '', alamat: '', id_provinsi: '', id_kota: '', tahun_mulai: '', tahun_selesai: '', is_saat_ini: true });
     setIsSaatIni(false);
-    loadMasterData();
+    if (statusList.length === 0) {
+      loadMasterData();
+    }
+  }
+
+  async function handleOpenEditForm() {
+    if (!career || !career.id_riwayat) return;
+    if (hasPendingCareer) {
+      toastWarning('Anda masih memiliki pengajuan karir yang menunggu persetujuan admin.');
+      return;
+    }
+
+    let currentStatusList = statusList;
+    if (statusList.length === 0) {
+      const loaded = await loadMasterData();
+      if (loaded) {
+        currentStatusList = loaded.statusList;
+      }
+    }
+
+    setIsEditing(true);
+    setShowForm(true);
+
+    // Find the status id from statusList
+    const matchedStatus = currentStatusList.find(s => {
+      const nama = (s.nama || s.nama_status || '').toLowerCase();
+      return nama === (career.status || '').toLowerCase();
+    });
+    const statusId = matchedStatus ? String(matchedStatus.id) : (career.id_status ? String(career.id_status) : '');
+
+    setForm(prev => ({
+      ...prev,
+      id_status: statusId,
+      tahun_mulai: career.tahun_mulai || '',
+      tahun_selesai: career.tahun_selesai || '',
+    }));
+
+    setIsSaatIni(!career.tahun_selesai);
+
+    // Populate type-specific form
+    if (career.pekerjaan) {
+      setPekerjaan({
+        posisi: career.pekerjaan.posisi || '',
+        nama_perusahaan: career.pekerjaan.perusahaan || '',
+        id_provinsi: '',
+        id_kota: career.pekerjaan.id_kota ? String(career.pekerjaan.id_kota) : '',
+        jalan: career.pekerjaan.jalan || '',
+        tahun_mulai: career.tahun_mulai || '',
+        tahun_selesai: career.tahun_selesai || '',
+        is_saat_ini: !career.tahun_selesai,
+      });
+    } else if (career.kuliah) {
+      setUniversitas({
+        nama_universitas: career.kuliah.universitas?.nama || career.kuliah.universitas || '',
+        alamat: career.kuliah.alamat || '',
+        id_provinsi: '',
+        id_kota: career.kuliah.id_kota ? String(career.kuliah.id_kota) : (career.kuliah.kota?.id ? String(career.kuliah.kota.id) : ''),
+        id_jurusanKuliah: career.kuliah.jurusan_kuliah?.id ? String(career.kuliah.jurusan_kuliah.id) : '',
+        jalur_masuk: career.kuliah.jalur_masuk || '',
+        jenjang: career.kuliah.jenjang || '',
+        tahun_mulai: career.tahun_mulai || '',
+        tahun_selesai: career.tahun_selesai || '',
+        is_saat_ini: !career.tahun_selesai,
+      });
+    } else if (career.wirausaha) {
+      setWirausaha({
+        id_bidang: career.wirausaha.id_bidang ? String(career.wirausaha.id_bidang) : '',
+        nama_usaha: career.wirausaha.nama_usaha || '',
+        alamat: career.wirausaha.alamat || '',
+        id_provinsi: '',
+        id_kota: career.wirausaha.id_kota ? String(career.wirausaha.id_kota) : (career.wirausaha.kota?.id ? String(career.wirausaha.kota.id) : ''),
+        tahun_mulai: career.tahun_mulai || '',
+        tahun_selesai: career.tahun_selesai || '',
+        is_saat_ini: !career.tahun_selesai,
+      });
+    }
+  }
+
+  async function handleDeleteCareer() {
+    if (!career || !career.id_riwayat) return;
+
+    const confirm = await alertConfirm(
+      'Apakah Anda yakin ingin menghapus status karier ini? Tindakan ini tidak dapat dibatalkan.'
+    );
+    if (!confirm.isConfirmed) return;
+
+    try {
+      setSaving(true);
+      await alumniApi.deleteCareerStatus(career.id_riwayat);
+      alertSuccess('Status karier berhasil dihapus.');
+      if (onShowSuccess) onShowSuccess('Status karier berhasil dihapus.');
+      onRefresh();
+    } catch (err) {
+      console.error('Failed to delete career status:', err);
+      toastError('Gagal menghapus status karier: ' + (err.response?.data?.message || err.message));
+    } finally {
+      setSaving(false);
+    }
   }
 
   const selectedStatus = statusList.find(s => String(s.id) === String(form.id_status));
@@ -444,17 +566,28 @@ export default function TabStatusKarier({ profile, onRefresh, onShowSuccess, isV
     }
 
     // 2. JIKA VALIDASI LOLOS, TAMPILKAN ALERT KONFIRMASI
-    const confirm = await alertConfirm("Apakah Anda yakin ingin menyimpan status karier baru ini?");
+    const confirmMsg = isEditing
+      ? 'Apakah Anda yakin ingin menyimpan perubahan status karier ini? Perubahan akan menunggu persetujuan admin.'
+      : 'Apakah Anda yakin ingin menyimpan status karier baru ini?';
+    const confirm = await alertConfirm(confirmMsg);
     if (!confirm.isConfirmed) return;
 
     // 3. JIKA DIKONFIRMASI, LAKUKAN PROSES SIMPAN KE API
     try {
       setSaving(true);
-      await alumniApi.updateCareerStatus(payload);
+      if (isEditing && career?.id_riwayat) {
+        await alumniApi.updateExistingCareerStatus(career.id_riwayat, payload);
+      } else {
+        await alumniApi.updateCareerStatus(payload);
+      }
       setShowForm(false);
+      setIsEditing(false);
       
-      alertSuccess('Status karier berhasil dikirim, menunggu verifikasi admin');
-      if(onShowSuccess) onShowSuccess('Status karier berhasil dikirim, menunggu verifikasi admin');
+      const successMsg = isEditing
+        ? 'Perubahan status karier berhasil dikirim, menunggu verifikasi admin'
+        : 'Status karier berhasil dikirim, menunggu verifikasi admin';
+      alertSuccess(successMsg);
+      if(onShowSuccess) onShowSuccess(successMsg);
       
       onRefresh();
     } catch (err) {
@@ -588,7 +721,10 @@ export default function TabStatusKarier({ profile, onRefresh, onShowSuccess, isV
         ]
       };
     }
-    return null;
+    return {
+      type: 'lainnya',
+      fields: []
+    };
   }
 
   const careerInfo = getCareerDisplayInfo();
@@ -607,14 +743,24 @@ export default function TabStatusKarier({ profile, onRefresh, onShowSuccess, isV
           <div className="relative group">
             <button
               onClick={handleOpenForm}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl font-bold text-sm transition-all ${!isVerified || hasPendingCareer || (career && !career.tahun_selesai && career.status != 'Belum Bekerja')
+              className={`flex items-center gap-2 px-4 py-2 rounded-xl font-bold text-sm transition-all ${!isVerified || hasPendingCareer || (career && !career.tahun_selesai && career.status != 'Belum Bekerja') || loadingProvinsi
                 ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
                 : 'bg-primary/10 text-primary hover:bg-primary hover:text-white cursor-pointer'
                 }`}
-              disabled={!isVerified || hasPendingCareer || (career && !career.tahun_selesai && career.status != 'Belum Bekerja')}
+              disabled={!isVerified || hasPendingCareer || (career && !career.tahun_selesai && career.status != 'Belum Bekerja') || loadingProvinsi}
             >
-              {!isVerified ? <Lock size={14} /> : hasPendingCareer ? <Clock size={14} /> : <Plus size={14} />}
-              <span className='hidden md:block'>{!isVerified ? 'Terkunci' : hasPendingCareer ? 'Menunggu Approval' : 'Tambahkan status baru'}</span>
+              {loadingProvinsi ? (
+                <Loader2 size={14} className="animate-spin" />
+              ) : !isVerified ? (
+                <Lock size={14} />
+              ) : hasPendingCareer ? (
+                <Clock size={14} />
+              ) : (
+                <Plus size={14} />
+              )}
+              <span className='hidden md:block'>
+                {loadingProvinsi ? 'Memuat...' : !isVerified ? 'Terkunci' : hasPendingCareer ? 'Menunggu Approval' : 'Tambahkan status baru'}
+              </span>
             </button>
             {isVerified ? (
               <div className="hidden group-hover:block absolute bottom-full left-1/2 mb-2 w-max -translate-x-1/2 rounded bg-gray-800 px-3 py-2 text-xs text-white z-10">
@@ -646,8 +792,8 @@ export default function TabStatusKarier({ profile, onRefresh, onShowSuccess, isV
       {showForm && (
         <div className="relative z-50 mb-6 border-t py-5 animate-in slide-in-from-top duration-300">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-black text-primary">Tambahkan Status Baru</h3>
-            <button onClick={() => setShowForm(false)} className="text-slate-400 hover:text-slate-600 cursor-pointer"><X size={18} /></button>
+            <h3 className="text-sm font-black text-primary">{isEditing ? 'Edit Status Karier' : 'Tambahkan Status Baru'}</h3>
+            <button onClick={() => { setShowForm(false); setIsEditing(false); }} className="text-slate-400 hover:text-slate-600 cursor-pointer"><X size={18} /></button>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 relative">
@@ -731,9 +877,9 @@ export default function TabStatusKarier({ profile, onRefresh, onShowSuccess, isV
           </div>
 
           <div className="flex items-center justify-end gap-3 mt-6 pt-4 border-t border-primary/10">
-            <button onClick={() => setShowForm(false)} className="px-5 py-2.5 bg-white border border-slate-200 text-slate-600 rounded-xl text-sm font-bold hover:bg-slate-50 transition-all cursor-pointer">Batal</button>
+            <button onClick={() => { setShowForm(false); setIsEditing(false); }} className="px-5 py-2.5 bg-white border border-slate-200 text-slate-600 rounded-xl text-sm font-bold hover:bg-slate-50 transition-all cursor-pointer">Batal</button>
             <button onClick={handleSave} disabled={saving} className="flex items-center gap-2 px-5 py-2.5 bg-primary text-white rounded-xl text-sm font-bold shadow-md hover:bg-primary/80 transition-all cursor-pointer disabled:opacity-50">
-              {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />} Simpan <span className='hidden md:block'>Status</span>
+              {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />} {isEditing ? 'Simpan Perubahan' : 'Simpan'} <span className='hidden md:block'>{isEditing ? '' : 'Status'}</span>
             </button>
           </div>
         </div>
@@ -800,6 +946,12 @@ export default function TabStatusKarier({ profile, onRefresh, onShowSuccess, isV
         getEndYearsOptions={getEndYearsOptions}
         handleUpdateEndDate={handleUpdateEndDate}
         saving={saving}
+        onEdit={handleOpenEditForm}
+        onDelete={handleDeleteCareer}
+        totalApprovedCareer={totalApprovedCareer}
+        hasPendingCareer={hasPendingCareer}
+        pendingCareerEdit={pendingCareerEdit}
+        loadingData={loadingProvinsi}
       />
 
       {!careerInfo && !showForm && (
