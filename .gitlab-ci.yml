@@ -1,6 +1,7 @@
 stages:
   - build
   - deploy
+  - mirror
 
 .variables_template: &variables_template
   REGISTRY_URL: registry.hummatech.com
@@ -100,3 +101,28 @@ deploy_dev:
         $IMAGE_NAME:$TAG
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
+
+
+# ================================
+# 3️⃣ Mirror code to Github (branch main)
+# ================================
+mirror_production_to_github:
+  tags:
+    - runner-development-shell
+  stage: mirror
+  variables:
+    GIT_DEPTH: 0
+  script:
+    - git remote remove github || true
+    - echo "Mirror code to GitHub repository => $GITHUB_USER/$GITHUB_REPO"
+    - git remote add github https://oauth2:$GITHUB_TOKEN@github.com/$GITHUB_USER/$GITHUB_REPO.git
+
+    # pastikan branch main ada
+    - git fetch origin main
+    - git checkout -B main origin/main
+
+    # push ke GitHub
+    - git push github main:main --force
+  only:
+    - main
+
